@@ -53,7 +53,7 @@
 .mos-plan .mos-plan-billing button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--mx-ink-2); background: transparent; border: 0; cursor: pointer; }
 .mos-plan .mos-plan-billing button[data-on] { background: var(--mx-lamp); color: #17130b; }
 .mos-plan .mos-plan-billing button:disabled { cursor: default; opacity: .7; }
-.mos-plan .mos-plan-billing button span { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(201, 149, 43, .18); color: #9a6f17; }
+.mos-plan .mos-plan-billing button span { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(201, 149, 43, .18); color: #745316; }
 .mos-plan .mos-plan-billing button[data-on] span { background: rgba(23, 19, 11, .14); color: #17130b; }
 .mos-plan .mos-plan-yr { margin: -4px 0 0; font-size: 12.5px; font-weight: 600; color: color-mix(in srgb, var(--mx-lamp) 70%, var(--mx-ink)); }
 

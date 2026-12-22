@@ -11,10 +11,10 @@
 .kb-chips span { font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--mx-line); background: var(--vic-panel-2); color: var(--mx-ink-2); }
 .kb-record { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.5; color: var(--mx-ink-2); }
 .kb-given { margin: 0; font-size: 14px; color: var(--mx-ink-2); }
-.kb-inline { color: var(--mx-gold); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.kb-inline { color: var(--mx-gold-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .kb-side { align-self: start; }
 .kb-entry { align-items: flex-start; }
-.kb-kind { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; background: var(--vic-panel-2); border: 1px solid var(--mx-line); color: var(--mx-gold); }
+.kb-kind { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; background: var(--vic-panel-2); border: 1px solid var(--mx-line); color: var(--mx-gold-text); }
 .kb-kind svg { width: 15px; height: 15px; }
 .kb-open { display: flex; align-items: center; gap: 6px; text-align: left; width: 100%; min-height: 30px; }
 .kb-open svg { width: 15px; height: 15px; color: var(--mx-ink-3); flex-shrink: 0; }

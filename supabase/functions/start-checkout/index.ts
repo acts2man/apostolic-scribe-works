@@ -12,6 +12,7 @@
 // it trusts nothing from the body beyond the plan, the add-on and the contact
 // details, and Stripe Checkout itself collects and checks the card.
 
+import { siteOrigin } from "../_shared/site-origin.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { normalizeReferralCode, normalizeReferralChannel } from "../_shared/referral-math.ts";
 import {
@@ -26,6 +27,9 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const refuse = (status: number, code: string, error: string) => json({ ok: false, code, error }, status);
+
+const sha256 = async (s: string) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -51,6 +55,17 @@ Deno.serve(async (req) => {
     if (!name) return refuse(400, "bad_name", "Please enter your name.");
 
     const db = admin();
+    // Public endpoint that makes Stripe customers and says whether an email has an account: limited per
+    // address and per email, with a ceiling for everyone together. If the check itself fails, carry on.
+    const ip = req.headers.get("cf-connecting-ip") || (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+    const hits = await Promise.all([
+      db.rpc("rate_limit_hit", { p_key: `checkout:ip:${await sha256(ip)}`, p_max: 30, p_window_seconds: 3600 }),
+      db.rpc("rate_limit_hit", { p_key: `checkout:email:${await sha256(email)}`, p_max: 10, p_window_seconds: 3600 }),
+      db.rpc("rate_limit_hit", { p_key: "checkout:all", p_max: 500, p_window_seconds: 3600 }),
+    ]);
+    if (hits.some((h) => !h.error && h.data === false)) {
+      return refuse(429, "rate_limited", "Too many tries just now. Please wait a little and try again.");
+    }
     if (await findUserIdByEmail(db, email)) {
       return refuse(409, "account_exists", "There is already an account with this email. Sign in, and choose your plan from there.");
     }
@@ -71,7 +86,7 @@ Deno.serve(async (req) => {
     const days = (await emailHadSubscription(stripe, email)) ? 0 : await trialDays(db);
     const t = trialCheckoutSettings(days, billing);
 
-    const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://getministryos.com";
+    const origin = siteOrigin(req);
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer: customer.id,

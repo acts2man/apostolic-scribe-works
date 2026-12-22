@@ -40,23 +40,15 @@ export interface InterlinearData {
   isFromDatabase: boolean; // false when fetched from Bible API fallback
 }
 
-// Parse "Romans 1:16" or "Romans_1_16" → { book, chapter, verse, id }
+// "Romans 1:16", "1 John 3:16", "Song of Solomon 2:1" or "Romans_1_16" → its parts and the id
+// the tables use ("Romans 1:16", in `verses.id` and `cross_references.source_verse`).
 export function parseReference(input: string): { book: string; chapter: number; verse: number; id: string } | null {
-  const cleaned = input.trim();
-  // Underscore form
-  const u = cleaned.match(/^([1-3]?\s*[A-Za-z]+)_(\d+)_(\d+)$/);
-  if (u) {
-    const book = u[1].replace(/\s+/g, "");
-    return { book, chapter: parseInt(u[2], 10), verse: parseInt(u[3], 10), id: `${book}_${u[2]}_${u[3]}` };
-  }
-  // Standard form "Book C:V"
-  const m = cleaned.match(/^([1-3]?\s*[A-Za-z]+)\s+(\d+):(\d+)$/);
-  if (m) {
-    const book = m[1].trim().replace(/\s+/g, " ");
-    const idBook = book.replace(/\s+/g, "");
-    return { book, chapter: parseInt(m[2], 10), verse: parseInt(m[3], 10), id: `${idBook}_${m[2]}_${m[3]}` };
-  }
-  return null;
+  const m = input.trim().match(/^([1-3]?\s*[A-Za-z]+(?:\s+[A-Za-z]+)*)[\s_]+(\d+)[:_](\d+)$/);
+  if (!m) return null;
+  const spaced = m[1].replace(/^([1-3])\s*/, "$1 ").replace(/\s+/g, " ");
+  const book = spaced === "Psalm" ? "Psalms" : spaced;
+  const chapter = parseInt(m[2], 10), verse = parseInt(m[3], 10);
+  return { book, chapter, verse, id: `${book} ${chapter}:${verse}` };
 }
 
 export function formatReference(verse: VerseRecord): string {
@@ -158,8 +150,12 @@ export function useInterlinear(initialReference: string) {
   return { data, loading, error, loadVerse };
 }
 
+const firstStrongs = (strongs: string) => strongs.split("+")[0].trim();
+
 // Lookup a Strong's number in lexicon
 export async function fetchLexicon(strongs: string): Promise<LexiconEntry | null> {
+  // A few English words carry two numbers ("G1012+G5087"); the lexicon has one row for each.
+  strongs = firstStrongs(strongs);
   const { data, error } = await supabase
     .from("lexicon")
     .select("*")
@@ -177,11 +173,10 @@ export async function fetchLexicon(strongs: string): Promise<LexiconEntry | null
 // `verses`, so every lookup failed with PGRST200 and the related list was always empty.
 export async function fetchRelatedVerses(strongs: string, excludeVerseId?: string): Promise<RelatedVerseRow[]> {
   try {
-    const { rows } = await concordance(strongs, 50);
-    const exclude = excludeVerseId ? excludeVerseId.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2") : null;
+    const { rows } = await concordance(firstStrongs(strongs), 50);
     return rows
       .map((r) => ({ verse_id: `${r.book} ${r.chapter}:${r.verse}`, english_word: r.matched[0] ?? null, text: r.text }))
-      .filter((r) => r.verse_id !== exclude);
+      .filter((r) => r.verse_id !== excludeVerseId);
   } catch (error) {
     console.error("fetchRelatedVerses error", error);
     return [];

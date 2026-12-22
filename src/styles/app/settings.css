@@ -49,7 +49,7 @@
 .mos-pages-acct .mx-sledger .mx-f small { display: block; margin-top: 3px; font-size: 13px; color: var(--mx-on-ink-2); }
 
 .mos-pages-acct .mx-stcard h3 { font-size: 19px; letter-spacing: -.03em; display: flex; align-items: center; gap: 9px; }
-.mos-pages-acct .mx-stcard h3 svg { width: 17px; height: 17px; color: var(--mx-gold); flex-shrink: 0; }
+.mos-pages-acct .mx-stcard h3 svg { width: 17px; height: 17px; color: var(--mx-gold-text); flex-shrink: 0; }
 .mos-pages-acct .mx-stcard .mx-hint { margin: 5px 0 0; }
 .mos-pages-acct-text { margin-top: 12px; font-size: 14.5px; line-height: 1.6; color: var(--mx-ink-2); }
 .mos-pages-acct-text.mos-pages-busy { display: flex; align-items: center; gap: 8px; }
@@ -91,7 +91,7 @@
 .mos-pages-acct-table .mos-pages-num { text-align: right; font-variant-numeric: tabular-nums; }
 .mos-pages-acct-table .mos-pages-dim { color: var(--mx-ink-3); }
 .mos-pages-acct-table .mos-pages-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
-.mos-pages-acct-table a { display: inline-flex; align-items: center; gap: 5px; color: var(--mx-gold); font-weight: 600; font-size: 13px; text-decoration: none; }
+.mos-pages-acct-table a { display: inline-flex; align-items: center; gap: 5px; color: var(--mx-gold-text); font-weight: 600; font-size: 13px; text-decoration: none; }
 .mos-pages-acct-table a svg { width: 12px; height: 12px; }
 
 /* profile */

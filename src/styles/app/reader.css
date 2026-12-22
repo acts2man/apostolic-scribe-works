@@ -32,7 +32,7 @@
 .mos-reader-bar { flex-shrink: 0; padding: 14px var(--mos-reader-pad) 0; position: relative; z-index: 20; /* the text-size panel opens over the page */ }
 .mos-reader .mx-rbar { margin: 0 0 14px; min-width: 0; }
 .mos-reader .mx-rbar .mx-icon-btn { flex-shrink: 0; }
-.mos-reader .mx-rbar .mx-icon-btn[aria-pressed="true"] { background: var(--mx-gold-wash); border-color: var(--mx-gold-line); color: var(--mx-gold); }
+.mos-reader .mx-rbar .mx-icon-btn[aria-pressed="true"] { background: var(--mx-gold-wash); border-color: var(--mx-gold-line); color: var(--mx-gold-text); }
 .mos-reader .mx-rbar .mx-loc { min-width: 0; white-space: nowrap; }
 /* a long book name gives way; the chapter number never does */
 .mos-reader-place { display: flex; min-width: 0; }
@@ -59,14 +59,14 @@
 .mx-page[data-read="dark"] .mx-red { color: #f08a7e; }
 /* Greek / Hebrew view: each English word with its original underneath */
 .mos-reader .mx-il { display: inline-flex; flex-direction: column; align-items: flex-start; vertical-align: top; margin: 0 .34em .5em 0; line-height: 1.3; }
-.mos-reader .mx-il-o { font-family: "EB Garamond", "SBL Greek", "Noto Serif", "Times New Roman", serif; font-size: .66em; line-height: 1.25; color: var(--mx-gold); margin-top: 1px; white-space: nowrap; }
+.mos-reader .mx-il-o { font-family: "EB Garamond", "SBL Greek", "Noto Serif", "Times New Roman", serif; font-size: .66em; line-height: 1.25; color: var(--mx-gold-text); margin-top: 1px; white-space: nowrap; }
 .mos-reader .mx-il-o[lang="he"] { font-family: "SBL Hebrew", "Noto Serif Hebrew", "Times New Roman", serif; font-size: .74em; }
 .mx-page[data-read="dark"] .mx-il-o { color: #d8b56a; }
 .mos-reader-hint { font-size: 12.5px; line-height: 1.5; color: var(--mx-ink-3); margin: 10px 2px 0; }
 /* the flash a verse gets when you jump to it (index.css sets it for the old inline verses) */
 .mos-reader .mx-verse.verse-target { background-color: color-mix(in srgb, var(--mx-gold) 22%, transparent) !important; border-radius: 10px; padding: var(--mx-rg, 7px) 8px var(--mx-rg, 7px) 0; }
 .mos-reader .mx-more-v span { font-variant-numeric: tabular-nums; }
-.mos-reader .mx-more-v button { color: var(--mx-gold); }
+.mos-reader .mx-more-v button { color: var(--mx-gold-text); }
 /* the action bar for a selection: docks above whatever sits at the foot of the screen */
 .mos-reader .mx-selbar { bottom: 12px; }
 
@@ -115,7 +115,7 @@
 .mos-reader-opts .mx-opt > svg { width: 15px; height: 15px; color: var(--mx-ink-3); }
 .mos-reader-opts .mx-opt .mx-k svg { width: 16px; height: 16px; display: block; }
 .mos-reader-opts .mx-opt .mx-k:has(svg) { width: 28px; color: var(--mx-ink-3); }
-.mos-reader-opts .mx-opt[aria-current="true"] .mx-k { color: var(--mx-gold); }
+.mos-reader-opts .mx-opt[aria-current="true"] .mx-k { color: var(--mx-gold-text); }
 .mos-reader-menu { margin-top: 14px; }
 .mos-reader-sheet .mos-reader-wait-line { display: flex; align-items: center; gap: 8px; color: var(--mx-ink-3); font-size: 13.5px; }
 .mos-reader-wait-line svg { width: 14px; height: 14px; }
@@ -154,7 +154,7 @@
 .mos-reader-map .mos-reader-scenes { margin-top: 16px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
 .mos-reader-scenes::-webkit-scrollbar { display: none; }
 .mos-reader-map .mos-reader-scenes .mx-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.mos-reader-map .mos-reader-scenes .mx-chip b { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--mx-gold-line); background: var(--mx-panel); color: var(--mx-gold); }
+.mos-reader-map .mos-reader-scenes .mx-chip b { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--mx-gold-line); background: var(--mx-panel); color: var(--mx-gold-text); }
 .mos-reader-map .mx-map { max-height: 54vh; margin-inline: auto; width: auto; max-width: 100%; aspect-ratio: 920 / 640; background: var(--mx-panel); }
 /* the engraver's convention: the land carries the tint, the water is left as paper */
 .mos-reader-sea { fill: var(--mx-panel); }
@@ -212,19 +212,19 @@
 .mos-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--hlc); flex-shrink: 0; }
 
 /* a bookmark beside the verse, and the cross-reference count when Refs is on */
-.mos-reader .mos-vmark { display: inline-block; width: .78em; height: .78em; margin-left: .3em; vertical-align: -.02em; color: var(--mx-gold); fill: color-mix(in srgb, var(--mx-gold) 35%, transparent); }
+.mos-reader .mos-vmark { display: inline-block; width: .78em; height: .78em; margin-left: .3em; vertical-align: -.02em; color: var(--mx-gold-text); fill: color-mix(in srgb, var(--mx-gold) 35%, transparent); }
 .mos-reader .mos-vrefs { display: inline-flex; align-items: center; gap: 3px; margin-left: .45em; padding: 1px 7px 1px 6px; border-radius: 999px; vertical-align: .14em;
-  font-family: var(--mx-display); font-size: 11px; font-weight: 700; line-height: 1.5; color: var(--mx-gold); background: var(--mx-gold-wash); border: 1px solid var(--mx-gold-line); cursor: pointer; }
+  font-family: var(--mx-display); font-size: 11px; font-weight: 700; line-height: 1.5; color: var(--mx-gold-text); background: var(--mx-gold-wash); border: 1px solid var(--mx-gold-line); cursor: pointer; }
 .mos-reader .mos-vrefs svg { width: 11px; height: 11px; }
 
 /* compare: the second translation under each verse; side by side when the page is wide */
 .mos-cmp-strip { display: flex; align-items: center; gap: 9px; margin: -6px 0 16px; padding: 8px 10px; border-radius: 13px; background: var(--mx-gold-wash); border: 1px solid var(--mx-gold-line); font-size: 13px; font-weight: 600; color: var(--mx-ink-2); }
-.mos-cmp-strip > svg { width: 16px; height: 16px; color: var(--mx-gold); flex-shrink: 0; }
+.mos-cmp-strip > svg { width: 16px; height: 16px; color: var(--mx-gold-text); flex-shrink: 0; }
 .mos-cmp-strip .mx-tr { min-height: 32px; }
-.mos-cmp-off { font-weight: 700; color: var(--mx-gold); padding: 6px 8px; }
+.mos-cmp-off { font-weight: 700; color: var(--mx-gold-text); padding: 6px 8px; }
 .mos-reader .mx-verses { container-type: inline-size; }
 .mos-reader .mos-vcmp { display: block; grid-column: 2; margin-top: .3em; padding-left: .7em; border-left: 2px solid var(--mx-rline); font-size: .9em; color: var(--mx-ri2); }
-.mos-reader .mos-vcmp small { display: block; font-family: var(--mx-display); font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--mx-gold); margin-bottom: 1px; }
+.mos-reader .mos-vcmp small { display: block; font-family: var(--mx-display); font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--mx-gold-text); margin-bottom: 1px; }
 @container (min-width: 620px) {
   .mos-reader .mx-verse[data-compare] { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; }
   .mos-reader .mx-verse[data-compare] .mos-vcmp { grid-column: 3; margin-top: 0; font-size: .92em; }
@@ -266,7 +266,7 @@
 .mos-vrow:first-child { border-top: 0; }
 .mos-vrow-go { flex: 1; min-width: 0; display: grid; gap: 3px; padding: 12px 4px; text-align: left; border-radius: 10px; }
 .mos-vrow-go:hover { background: var(--mx-line-2); }
-.mos-vrow-ref { font-family: var(--mx-display); font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--mx-gold); }
+.mos-vrow-ref { font-family: var(--mx-display); font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--mx-gold-text); }
 .mos-vrow-text { font-family: var(--mx-read); font-size: 16.5px; line-height: 1.5; color: var(--mx-ink); }
 .mos-vrow-text mark { background: color-mix(in srgb, var(--mx-gold) 26%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 .mos-vrow-aside { display: flex; align-items: center; gap: 4px; padding-top: 14px; }
@@ -278,10 +278,10 @@
 .mos-conc-word[lang="he"] { font-family: "SBL Hebrew", "Noto Serif Hebrew", "Times New Roman", serif; }
 .mos-conc-keys { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
 .mos-conc-keys span { padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--mx-ink-2); background: var(--mx-line-2); border: 1px solid var(--mx-line); }
-.mos-conc-keys b { color: var(--mx-gold); margin-left: 2px; }
+.mos-conc-keys b { color: var(--mx-gold-text); margin-left: 2px; }
 .mos-lex-actions { flex-wrap: wrap; gap: 8px; }
-.mos-reader-menu .mx-mi[aria-pressed="true"] svg { color: var(--mx-gold); }
-.mos-reader-menu .mx-mi[aria-pressed="true"] small { color: var(--mx-gold); }
+.mos-reader-menu .mx-mi[aria-pressed="true"] svg { color: var(--mx-gold-text); }
+.mos-reader-menu .mx-mi[aria-pressed="true"] small { color: var(--mx-gold-text); }
 
 /* the wide bar: the reading tools, a gap, then the rest; names fold to icons when room runs short */
 .mos-reader-bar-gap { width: 1px; height: 22px; background: var(--mx-line); margin: 0 4px; flex-shrink: 0; }

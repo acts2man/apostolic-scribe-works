@@ -1820,7 +1820,7 @@ Return ONLY valid JSON:
 }`;
 
   try {
-    const raw = await callAI(apiKey, system, `CHALLENGE THIS OUTPUT:\n\n${outputText.slice(0, 4000)}`, MODEL_MID, 2, 800);
+    const raw = await callAI(apiKey, system, `CHALLENGE THIS OUTPUT:\n\n${outputText.slice(0, 4000)}`, MODEL_MID, 2, 4000);
     const result = safeParseJSON<SelfChallengeResult & { depth_score?: number; doctrinal_risk?: number }>(raw, "SelfChallenge");
     
     // Normalize outcome
@@ -1922,7 +1922,7 @@ Return ONLY valid JSON:
 }`;
 
   try {
-    const raw = await callAI(apiKey, system, `STRESS TEST THIS OUTPUT:\n\n${outputText.slice(0, 4000)}`, MODEL_MID, 2, 1200);
+    const raw = await callAI(apiKey, system, `STRESS TEST THIS OUTPUT:\n\n${outputText.slice(0, 4000)}`, MODEL_MID, 2, 4000);
     const parsed = safeParseJSON<{ tests: StressTestResult[] }>(raw, "StressTests");
     const results = parsed.tests || [];
     

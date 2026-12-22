@@ -1,3 +1,4 @@
+import { safeHtml } from "@/lib/safeHtml";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ALargeSmall, Captions, ChevronDown, ChevronUp, Mic, Square, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -192,7 +193,7 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
   useLayoutEffect(() => {
     const container = contentRef.current;
     if (!container) return;
-    container.innerHTML = html;
+    container.innerHTML = safeHtml(html);
 
     const spans: HTMLElement[] = [];
     const wordList: string[] = [];

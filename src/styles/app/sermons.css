@@ -10,6 +10,6 @@
 
 .mos-sermons .mx-btn:disabled { opacity: .5; cursor: default; }
 @media (hover: hover) {
-  .mos-sermons .mx-srow .mx-open:hover .mx-tt { color: var(--mx-gold); }
+  .mos-sermons .mx-srow .mx-open:hover .mx-tt { color: var(--mx-gold-text); }
   .mos-sermons .mx-ib44:hover { color: var(--mx-ink); }
 }

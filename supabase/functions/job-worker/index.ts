@@ -1,3 +1,4 @@
+import { wholeHtml, wholeText } from "../_shared/complete-output.ts";
 import { recordUsage } from "../_shared/usage.ts";
 import { withMeter, unmetered, annotateMeter } from "../_shared/meter.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -470,32 +471,33 @@ Return JSON with these exact fields:
         output_style,
         priorAnalysis,
       ),
-      // Headroom: on 5.x, thinking tokens share this budget with the output.
-      maxTokens: 6000,
+      // Headroom: on 5.x, thinking tokens share this budget with the output. A tab is only
+      // billed for what it writes, so these are ceilings, not targets.
+      maxTokens: 12000,
     },
     {
       section: "greek_hebrew",
       model: MODEL_DEEP,
       prompt: buildGreekHebrewPrompt(subject, priorAnalysis),
-      maxTokens: 3500,
+      maxTokens: 10000,
     },
     {
       section: "cross_references",
       model: MODEL_FAST,
       prompt: buildCrossReferencesPrompt(subject, priorAnalysis),
-      maxTokens: 2500,
+      maxTokens: 10000,
     },
     {
       section: "doctrinal",
       model: MODEL_DEEP,
       prompt: buildDoctrinalPrompt(subject, priorAnalysis),
-      maxTokens: 3500,
+      maxTokens: 10000,
     },
     {
       section: "topical_chains",
       model: MODEL_FAST,
       prompt: buildTopicalChainsPrompt(subject, priorAnalysis),
-      maxTokens: 2500,
+      maxTokens: 10000,
     },
   ];
 
@@ -512,37 +514,39 @@ Return JSON with these exact fields:
     }
   }
 
+  const HTML_TABS = new Set(["greek_hebrew", "cross_references", "topical_chains"]);
   const tabResults = await Promise.allSettled(
     tabJobs.map(async (tab): Promise<{ section: string; ok: boolean }> => {
       await updateSection(supabase, jobId, userId, tab.section, "processing");
       try {
-        const result = await callClaude(
-          `${DOCTRINAL_SYSTEM}
+        const system = `${DOCTRINAL_SYSTEM}
           
 Generate study content in the requested format.
 Be thorough, specific, and doctrinally accurate.
-This is for an Apostolic minister studying scripture.`,
-          tab.prompt,
-          tab.model,
-          tab.maxTokens,
-          tab.model === MODEL_FAST ? FAST_EFFORT : DEFAULT_EFFORT,
-          { userId, jobId, label: tab.section },
-        );
+This is for an Apostolic minister studying scripture.`;
+        const effort = tab.model === MODEL_FAST ? FAST_EFFORT : DEFAULT_EFFORT;
+        const meta = { userId, jobId, label: tab.section };
+        const isHtml = HTML_TABS.has(tab.section);
+        const strip = (t: string) => t.replace(/^```html\s*/i, "").replace(/^```\s*/m, "").replace(/```\s*$/m, "").trim();
+
+        // A section that ran out of room is cut back to its last whole part, never shown
+        // mid-sentence. If nothing whole is left, or it came back empty, it is asked for once more.
+        let result = "";
+        for (let attempt = 1; attempt <= 2 && !result; attempt++) {
+          const { text, stop_reason } = await callClaudeFull(system, tab.prompt, tab.model, tab.maxTokens, effort, meta);
+          const raw = isHtml ? strip(text) : text.trim();
+          result = stop_reason === "max_tokens" ? (isHtml ? wholeHtml(raw) : wholeText(raw)) : raw;
+          if (stop_reason === "max_tokens" || !result) {
+            console.warn(`[job-worker] study job ${jobId}: ${tab.section} attempt ${attempt} stop=${stop_reason}, kept ${result.length} of ${raw.length} chars`);
+          }
+        }
+        if (!result) throw new Error("This part of the study came back incomplete. Please try again.");
 
         // deno-lint-ignore no-explicit-any
         let content: any;
-        const htmlTabs = new Set([
-          "greek_hebrew",
-          "cross_references",
-          "topical_chains",
-        ]);
-        if (htmlTabs.has(tab.section)) {
-          // These tabs return HTML directly — strip any code fences
-          const clean = result
-            .replace(/^```html\s*/i, "")
-            .replace(/^```\s*/m, "")
-            .replace(/```\s*$/m, "")
-            .trim();
+        if (isHtml) {
+          // These tabs return HTML directly.
+          const clean = result;
           content = { html: clean };
           // Quotations are never left to memory: each verse the tab quotes is
           // replaced with the exact KJV text from the database.

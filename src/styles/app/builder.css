@@ -30,7 +30,7 @@
 
 /* these are links here, not buttons */
 .mos-builder a.mx-link { text-decoration: none; }
-.mos-builder .mx-vnote a { color: var(--mx-gold); font-weight: 600; text-decoration: none; }
+.mos-builder .mx-vnote a { color: var(--mx-gold-text); font-weight: 600; text-decoration: none; }
 .mos-builder-none { padding: 20px 2px; border-top: 1px solid var(--mx-line); border-bottom: 1px solid var(--mx-line-2); color: var(--mx-ink-3); font-size: 14.5px; }
 
 .mos-builder .mx-btn:disabled, .mos-builder-layer .mx-btn:disabled { opacity: .5; cursor: default; }
@@ -81,7 +81,7 @@
 .mx-bassist .mx-bub ol { margin: 0 0 9px; padding-left: 20px; }
 .mx-bassist .mx-bub :is(h1, h2, h3, h4) { font-size: 15px; font-weight: 600; letter-spacing: -.02em; margin: 0 0 6px; }
 .mx-bassist .mx-bub.mos-builder-busy { display: flex; align-items: center; gap: 11px; color: var(--mx-ink-2); }
-.mos-builder-busy > svg { width: 16px; height: 16px; color: var(--mx-gold); }
+.mos-builder-busy > svg { width: 16px; height: 16px; color: var(--mx-gold-text); }
 .mos-builder-busy em { font-style: italic; font-size: 13.5px; }
 .mos-builder-busy strong { display: block; font-size: 14px; }
 .mos-builder-busy small { display: block; font-size: 12.5px; color: var(--mx-ink-3); line-height: 1.45; }
@@ -100,7 +100,7 @@
 .mx-bassist .mx-bask .mos-builder-gen { width: auto; padding: 0 14px; font-size: 13px; font-weight: 600; }
 .mx-bassist .mx-bask .mos-builder-gen:disabled { opacity: .5; }
 .mx-bassist .mx-bask .mos-builder-working { background: var(--mx-line-2); color: var(--mx-ink-3); }
-.mx-bassist .mx-bask button.mos-builder-mic:hover { color: var(--mx-gold); background: var(--mx-gold-wash); }
+.mx-bassist .mx-bask button.mos-builder-mic:hover { color: var(--mx-gold-text); background: var(--mx-gold-wash); }
 /* while recording, the recorder (discard · waveform · keep) takes the row */
 .mx-bassist .mx-bask div.mos-builder-mic { flex: 1; width: auto; display: flex; gap: 8px; padding: 0 6px; background: transparent; border: 0; box-shadow: none; }
 
@@ -118,7 +118,7 @@
 .mos-builder-draft .mx-bsec-b mark { background: rgba(199, 168, 107, .34); color: inherit; padding: 0 1px; }
 /* the section the assistant has been asked about, until its answer lands */
 .mos-builder-draft .mx-bsec.mos-builder-editing { background: var(--mx-gold-wash); box-shadow: -14px 0 0 var(--mx-gold-wash), 14px 0 0 var(--mx-gold-wash); }
-.mos-builder-draft .mx-bsec.mos-builder-editing .mx-bs-btn[aria-pressed="true"] { color: var(--mx-gold); }
+.mos-builder-draft .mx-bsec.mos-builder-editing .mx-bs-btn[aria-pressed="true"] { color: var(--mx-gold-text); }
 .mos-builder-wc { margin-left: 9px; font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--mx-ink-3); }
 
 /* ── Phone: the ask row rests on the dock ── */

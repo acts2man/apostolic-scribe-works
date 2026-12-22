@@ -9,7 +9,7 @@
 .site .s-co-high li { display: flex; gap: 12px; align-items: flex-start; color: var(--on); font-size: 16px; }
 .site .s-co-high svg { width: 18px; height: 18px; color: var(--lamp); flex: none; margin-top: 3px; }
 .site .s-co-high.dark li { color: var(--text); font-size: 15px; }
-.site .s-co-high.dark svg { color: var(--gold); }
+.site .s-co-high.dark svg { color: var(--gold-text); }
 
 /* the order card */
 .site .s-co-card { background: var(--paper); color: var(--text); border-radius: 24px; padding: clamp(22px, 3vw, 32px); display: grid; gap: 18px; box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .7); position: sticky; top: 96px; }
@@ -46,7 +46,7 @@
 .site .s-co-fields input[readonly] { background: var(--stone); color: var(--text-2); }
 .site .s-co-who { font-size: 14px; color: var(--text-2); background: var(--stone); border-radius: 12px; padding: 12px 14px; }
 .site .s-co-fine { font-size: 13px; color: var(--text-3); line-height: 1.5; }
-.site .s-co-fine a, .site .s-co-err a, .site .s-co-note a, .site .s-co-link { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+.site .s-co-fine a, .site .s-co-err a, .site .s-co-note a, .site .s-co-link { color: var(--gold-text); text-decoration: underline; text-underline-offset: 3px; }
 .site .s-co-err { font-size: 14px; color: #9b2c2c; background: #fbeaea; border-radius: 12px; padding: 10px 14px; }
 .site .s-co-note { font-size: 14px; color: var(--text-2); background: var(--stone); border-radius: 12px; padding: 10px 14px; }
 .site .s-co-secure { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--text-3); line-height: 1.45; }
@@ -57,11 +57,11 @@
 .site .s-co-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
 .site .s-co-group { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 26px; display: grid; gap: 16px; align-content: start; }
 .site .s-co-group h3 { font-family: var(--serif); font-weight: 500; font-size: 28px; letter-spacing: -.01em; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-.site .s-co-group h3 small { font-family: var(--sans); font-size: 12px; font-weight: 700; color: var(--gold); background: var(--gold-wash); border-radius: 999px; padding: 3px 10px; }
+.site .s-co-group h3 small { font-family: var(--sans); font-size: 12px; font-weight: 700; color: var(--gold-text); background: var(--gold-wash); border-radius: 999px; padding: 3px 10px; }
 .site .s-co-group header p { color: var(--text-3); font-size: 14.5px; margin-top: 4px; }
 .site .s-co-group ul { display: grid; gap: 14px; }
 .site .s-co-group li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; }
-.site .s-co-group li svg { width: 18px; height: 18px; color: var(--gold); margin-top: 3px; }
+.site .s-co-group li svg { width: 18px; height: 18px; color: var(--gold-text); margin-top: 3px; }
 .site .s-co-group li div { display: grid; gap: 2px; }
 .site .s-co-group li b { font-weight: 700; font-size: 15.5px; }
 .site .s-co-group li span { color: var(--text-2); font-size: 14.5px; line-height: 1.55; }
@@ -71,7 +71,7 @@
 .site .s-co-addv .s-btn { flex: none; }
 
 .site .s-co-credits { display: grid; gap: 14px; color: var(--text-2); font-size: 16.5px; }
-.site .s-co-credits a, .site .s-co-switch a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+.site .s-co-credits a, .site .s-co-switch a { color: var(--gold-text); text-decoration: underline; text-underline-offset: 3px; }
 .site .s-co-switch { margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--text-2); }
 .site .s-co-trust { margin-top: 36px; display: flex; gap: 10px; align-items: center; justify-content: center; color: var(--text-3); font-size: 14px; flex-wrap: wrap; }
 .site .s-co-trust svg { width: 16px; height: 16px; }
@@ -79,7 +79,7 @@
 /* after checkout */
 .site .s-co-done { position: static; max-width: 520px; margin: 0 auto; }
 .site .s-co-done-h { font-family: var(--serif) !important; font-weight: 500 !important; font-size: clamp(30px, 4vw, 40px); line-height: 1.1; }
-.site .s-co-done .s-eye { color: var(--gold); }
+.site .s-co-done .s-eye { color: var(--gold-text); }
 .site .s-co-wait { display: flex; gap: 10px; align-items: center; justify-content: center; color: var(--text-2); padding: 24px 0; }
 
 @media (max-width: 960px) {
@@ -114,7 +114,7 @@
 
 /* Referral program: who invited them, or the code box */
 .site .s-co-ref { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--text-2); background: var(--stone); border-radius: 12px; padding: 10px 14px; }
-.site .s-co-ref svg { width: 18px; height: 18px; color: var(--gold); flex: none; margin-top: 1px; }
+.site .s-co-ref svg { width: 18px; height: 18px; color: var(--gold-text); flex: none; margin-top: 1px; }
 .site .s-co-refrow { display: flex; gap: 8px; }
 .site .s-co-refrow input { text-transform: uppercase; letter-spacing: .04em; }
 .site .s-co-refrow .s-btn { flex: none; padding-inline: 18px; }
@@ -124,3 +124,4 @@
 .site .s-co-card .s-co-billing { margin: 0 0 14px; width: 100%; border-color: var(--line); background: rgba(23, 19, 11, .03); }
 .site .s-co-card .s-co-billing button { flex: 1; justify-content: center; padding: 9px 10px; }
 .site .s-co-card .s-co-billing button:not([data-on]) { color: var(--text-2); }
+.site .s-co-card .s-billing button:not([data-on]) .s-billing-save { color: var(--gold-text); }

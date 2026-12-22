@@ -253,6 +253,20 @@ Return the full section with ONLY the identified region changed and everything e
 
 // ─── MAIN HANDLER ────────────────────────────────────────────────────────────
 
+// A chat turn has one price, so the conversation sent with it has a ceiling: the newest turns,
+// starting on something the preacher said.
+const MAX_MESSAGES = 40;
+const MAX_MESSAGE_CHARS = 60_000;
+
+function recentMessages(all: Array<{ role: "user" | "assistant"; content: unknown }>) {
+  const recent = all.slice(-MAX_MESSAGES).map((m) => ({
+    role: m.role,
+    content: typeof m.content === "string" ? m.content.slice(0, MAX_MESSAGE_CHARS) : m.content,
+  }));
+  while (recent.length > 1 && recent[0].role !== "user") recent.shift();
+  return recent;
+}
+
 serve(withCredits(corsHeaders, "sermon_chat", async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -367,7 +381,7 @@ serve(withCredits(corsHeaders, "sermon_chat", async (req) => {
       model: MODEL_CONVERSE,
       maxTokens: 3000,
       system: convSystem,
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      messages: recentMessages(messages),
       tools: TOOLS,
       label: "conversation",
       logPrefix: "sermon-chat",

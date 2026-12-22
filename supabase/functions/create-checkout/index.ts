@@ -12,6 +12,7 @@
 // (stripe-setup creates them and returns the ids).
 
 import { requireUser } from "../_shared/auth.ts";
+import { siteOrigin } from "../_shared/site-origin.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { normalizeReferralCode, normalizeReferralChannel } from "../_shared/referral-math.ts";
 import { ACTIVE_STATES, admin, log, normalizeBilling, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, usableCustomerId, victoryPriceId } from "../_shared/stripe-sync.ts";
@@ -108,7 +109,7 @@ Deno.serve(async (req) => {
       if (!hadErr && had === false) trialDays = Number(setting?.value ?? 7) || 0;
     }
 
-    const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://getministryos.com";
+    const origin = siteOrigin(req);
     const back = isTopup ? "/account" : "/account/plan";
     // A card is always taken, trial or not, so the plan carries on without a break when the
     // trial ends. If the card is somehow missing at that point, Stripe cancels instead of

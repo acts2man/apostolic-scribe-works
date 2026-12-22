@@ -3,6 +3,7 @@
 // answers 503 payments_not_ready.
 
 import { requireUser } from "../_shared/auth.ts";
+import { siteOrigin } from "../_shared/site-origin.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { admin, paymentsReady, stripeClient, usableCustomerId } from "../_shared/stripe-sync.ts";
 
@@ -38,7 +39,7 @@ Deno.serve(async (req) => {
       return json({ ok: false, code: "no_billing_account", error: "There is no billing account yet. Choose a plan first." }, 404);
     }
 
-    const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://getministryos.com";
+    const origin = siteOrigin(req);
     const configuration = Deno.env.get("STRIPE_PORTAL_CONFIGURATION") || undefined;
     const portal = await stripe.billingPortal.sessions.create({
       customer: customerId,

@@ -1,4 +1,7 @@
-// Bible API service - fetches real verse data from bible-api.com (free, no key needed)
+// Bible API service - fetches real verse data from bible-api.com (free, no key needed).
+// The King James does not depend on it: when that service is down, slow or rate limiting,
+// the chapter comes from the app's own KJV table.
+import { supabase } from "@/integrations/supabase/client";
 
 export interface BibleVerse {
   book_id: string;
@@ -62,11 +65,33 @@ export async function fetchChapter(
   const bookFormatted = formatBookForApi(book);
   const url = `https://bible-api.com/${bookFormatted}+${chapter}?translation=${translation}`;
 
-  const response = await fetchBibleApi(url, `${book} ${chapter}`);
-
-  const data: BibleChapterResponse = await response.json();
+  const load = async (): Promise<BibleChapterResponse> => {
+    if (translation !== "kjv") return (await fetchBibleApi(url, `${book} ${chapter}`)).json();
+    try {
+      const data: BibleChapterResponse = await (await fetchBibleApi(url, `${book} ${chapter}`, 1, 5_000)).json();
+      if (!data?.verses?.length) throw new Error("empty chapter");
+      return data;
+    } catch (outside) {
+      const own = await ownKjvChapter(book, chapter);
+      if (own) return own;
+      throw outside;
+    }
+  };
+  const data = await load();
   cache.set(cacheKey, data);
   return data;
+}
+
+/** The chapter from the app's own KJV table, or null when it cannot be read either. */
+async function ownKjvChapter(book: string, chapter: number): Promise<BibleChapterResponse | null> {
+  const { data, error } = await supabase
+    .from("verses").select("verse, text_kjv").eq("book", book).eq("chapter", chapter).order("verse");
+  if (error || !data?.length) return null;
+  const seen = new Set<number>();
+  const verses = (data as { verse: number; text_kjv: string }[])
+    .filter((v) => !seen.has(v.verse) && seen.add(v.verse))
+    .map((v) => ({ book_id: "", book_name: book, chapter, verse: v.verse, text: v.text_kjv }));
+  return { reference: `${book} ${chapter}`, verses, translation_id: "kjv", translation_name: "King James Version" };
 }
 
 // bible-api.com and bolls.life are free, unauthenticated, rate-limited services
@@ -75,12 +100,12 @@ export async function fetchChapter(
 // one bounded attempt, one retry, and a message a reader can actually act on.
 const BIBLE_API_TIMEOUT_MS = 12_000;
 
-async function fetchBibleApi(url: string, describe: string): Promise<Response> {
+async function fetchBibleApi(url: string, describe: string, attempts = 2, timeoutMs = BIBLE_API_TIMEOUT_MS): Promise<Response> {
   let lastError: Error | null = null;
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), BIBLE_API_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, { signal: controller.signal });
       clearTimeout(timer);
@@ -94,7 +119,7 @@ async function fetchBibleApi(url: string, describe: string): Promise<Response> {
             ? `The Bible service is busy right now. Please try ${describe} again in a moment.`
             : `The Bible service is temporarily unavailable. Please try ${describe} again shortly.`,
         );
-        if (attempt === 0) {
+        if (attempt + 1 < attempts) {
           await new Promise((r) => setTimeout(r, 800));
           continue;
         }
@@ -108,11 +133,11 @@ async function fetchBibleApi(url: string, describe: string): Promise<Response> {
         lastError = new Error(
           `The Bible service did not respond while loading ${describe}. Please try again.`,
         );
-        if (attempt === 0) continue;
+        if (attempt + 1 < attempts) continue;
         throw lastError;
       }
       if (lastError && e === lastError) throw e;
-      if (attempt === 0 && e instanceof TypeError) {
+      if (attempt + 1 < attempts && e instanceof TypeError) {
         // Network-level failure; one retry.
         lastError = new Error(`Could not reach the Bible service to load ${describe}.`);
         continue;

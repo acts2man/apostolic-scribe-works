@@ -56,7 +56,7 @@
 }
 .vic-brand { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
 .vic-brand b { font-weight: 700; letter-spacing: -.03em; font-size: 15px; }
-.vic-brand i { font-family: var(--mx-serif); font-size: 17px; color: var(--mx-gold); }
+.vic-brand i { font-family: var(--mx-serif); font-size: 17px; color: var(--mx-gold-text); }
 .vic-nav { display: none; }
 .vic-example { display: none; }
 .vic-switch { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--mx-line-2); border: 1px solid var(--mx-line); }
@@ -75,7 +75,7 @@
 @keyframes vic-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .vic-col { max-width: 640px; margin: 0 auto; }
 
-.vic-eyebrow { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: var(--mx-gold); display: flex; align-items: center; gap: 11px; margin: 0; }
+.vic-eyebrow { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: var(--mx-gold-text); display: flex; align-items: center; gap: 11px; margin: 0; }
 .vic-eyebrow::before { content: ""; width: 20px; height: 1px; background: currentColor; flex-shrink: 0; }
 .vic-label { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--mx-ink-3); margin: 0; }
 h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: -.045em; line-height: 1.1; margin: 12px 0 0; text-wrap: balance; }
@@ -91,7 +91,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-chip { font-size: 13.5px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--mx-line); background: var(--vic-panel-2); color: var(--mx-ink-2); font-weight: 500; transition: all .16s; min-height: 38px; }
 .vic-chip.vic-sm { font-size: 12.5px; padding: 6px 12px; min-height: 34px; }
 .vic-chip:hover { border-color: var(--mx-gold-line); color: var(--mx-ink); }
-.vic-chip[aria-pressed="true"] { background: var(--mx-gold-wash); border-color: var(--mx-gold); color: var(--mx-gold); font-weight: 600; }
+.vic-chip[aria-pressed="true"] { background: var(--mx-gold-wash); border-color: var(--mx-gold); color: var(--mx-gold-text); font-weight: 600; }
 .vic-field { width: 100%; border: 1px solid var(--mx-line); background: var(--vic-panel-2); border-radius: 12px; padding: 12px 14px; font-size: 16px; resize: none; transition: border-color .2s; }
 .vic-field::placeholder { color: var(--mx-ink-3); }
 .vic-field:focus { outline: none; border-color: var(--mx-gold); }
@@ -104,10 +104,10 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-btn.vic-wide { width: 100%; }
 .vic-btn svg { width: 15px; height: 15px; }
 .vic-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
-.vic-link { color: var(--mx-gold); font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; }
+.vic-link { color: var(--mx-gold-text); font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; }
 .vic-link svg { width: 13px; height: 13px; }
 .vic-state { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--mx-line); color: var(--mx-ink-3); white-space: nowrap; }
-.vic-state.vic-on { background: var(--mx-gold-wash); border-color: var(--mx-gold-line); color: var(--mx-gold); }
+.vic-state.vic-on { background: var(--mx-gold-wash); border-color: var(--mx-gold-line); color: var(--mx-gold-text); }
 .vic-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--mx-line); background: var(--vic-panel-2); }
 .vic-toggle span { font-size: 14px; font-weight: 500; }
 .vic-toggle small { display: block; font-size: 12px; color: var(--mx-ink-3); font-weight: 400; }
@@ -126,7 +126,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-dawn-in { position: relative; z-index: 1; }
 .vic-charge { font-family: var(--mx-serif); font-weight: 500; font-style: italic; font-size: clamp(36px, 10vw, 56px); line-height: 1.0; letter-spacing: -.02em; margin: 16px 0 0; text-wrap: balance; }
 .vic-charge-verse { margin: 14px 0 0; font-family: var(--mx-serif); font-style: italic; font-size: 16.5px; color: var(--mx-ink-2); line-height: 1.45; max-width: 40ch; }
-.vic-charge-verse b { font-family: var(--mx-display); font-style: normal; font-size: 12px; font-weight: 600; color: var(--mx-gold); letter-spacing: .02em; }
+.vic-charge-verse b { font-family: var(--mx-display); font-style: normal; font-size: 12px; font-weight: 600; color: var(--mx-gold-text); letter-spacing: .02em; }
 .vic-status { display: flex; align-items: center; gap: 14px; margin-top: 22px; padding: 12px 14px 12px 12px; border-radius: 16px; background: var(--mx-panel); border: 1px solid var(--mx-line); box-shadow: var(--mx-shadow); width: 100%; text-align: left; }
 .vic-status .vic-ring { width: 58px; height: 58px; flex-shrink: 0; }
 .vic-status div { flex: 1; min-width: 0; }
@@ -143,10 +143,10 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-node svg { width: 13px; height: 13px; }
 .vic-step[data-done] .vic-node { background: var(--mx-gold); border-color: var(--mx-gold); color: #1a1610; }
 .vic-step[data-night] .vic-node { background: #1b222c; border-color: #2c3440; color: #d5bb89; }
-.vic-when { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--mx-gold); margin: 3px 0 0; }
+.vic-when { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--mx-gold-text); margin: 3px 0 0; }
 .vic-step h4 { font-size: 17px; font-weight: 600; letter-spacing: -.025em; margin: 5px 0 0; line-height: 1.3; }
 .vic-step p { margin: 5px 0 0; font-size: 14.5px; color: var(--mx-ink-2); line-height: 1.55; }
-.vic-step .vic-done-line { color: var(--mx-gold); font-weight: 600; font-size: 13.5px; margin-top: 6px; }
+.vic-step .vic-done-line { color: var(--mx-gold-text); font-weight: 600; font-size: 13.5px; margin-top: 6px; }
 .vic-tray { margin-top: 12px; padding: 16px; border-radius: 16px; background: var(--mx-panel); border: 1px solid var(--mx-gold-line); box-shadow: var(--mx-shadow); animation: vic-rise .3s ease both; }
 .vic-tray .vic-f-label:first-child { margin-top: 0; }
 .vic-because { margin-top: 22px; padding: 14px 16px; border-radius: 14px; border: 1px dashed var(--mx-line); font-size: 13px; color: var(--mx-ink-3); line-height: 1.6; }
@@ -164,7 +164,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-moon { position: absolute; right: 22px; top: 20px; width: 36px; height: 36px; border-radius: 50%; box-shadow: inset -9px 4px 0 0 #e4cc9c; opacity: .85; }
 
 .vic-mini { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 16px; border-radius: 16px; background: var(--mx-panel); border: 1px solid var(--mx-line); text-align: left; width: 100%; }
-.vic-mini .vic-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--mx-gold-wash); color: var(--mx-gold); flex-shrink: 0; border: 1px solid var(--mx-gold-line); }
+.vic-mini .vic-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--mx-gold-wash); color: var(--mx-gold-text); flex-shrink: 0; border: 1px solid var(--mx-gold-line); }
 .vic-mini .vic-ic svg { width: 18px; height: 18px; }
 .vic-mini div { flex: 1; min-width: 0; }
 .vic-mini strong { display: block; font-size: 14.5px; }
@@ -247,7 +247,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-phases { display: grid; gap: 10px; margin-top: 16px; }
 .vic-phase { border: 1px solid var(--mx-line); border-radius: 16px; padding: 16px 18px; background: var(--mx-panel); }
 .vic-phase[data-now] { border-color: var(--mx-gold-line); background: var(--mx-gold-wash); }
-.vic-phase .vic-n { font-family: var(--mx-serif); font-size: 24px; color: var(--mx-gold); line-height: 1; }
+.vic-phase .vic-n { font-family: var(--mx-serif); font-size: 24px; color: var(--mx-gold-text); line-height: 1; }
 .vic-phase strong { display: block; font-size: 15px; margin-top: 6px; }
 .vic-phase p { margin: 5px 0 0; font-size: 13.5px; color: var(--mx-ink-2); line-height: 1.55; }
 .vic-phase small { display: block; margin-top: 9px; font-size: 11.5px; color: var(--mx-ink-3); }
@@ -264,7 +264,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-foe small { font-size: 12px; color: var(--mx-ink-3); }
 .vic-trend { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; }
 .vic-trend.vic-up { color: var(--mx-ink); background: var(--mx-line-2); }
-.vic-trend.vic-down { color: var(--mx-gold); background: var(--mx-gold-wash); }
+.vic-trend.vic-down { color: var(--mx-gold-text); background: var(--mx-gold-wash); }
 .vic-manual-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .vic-manual-head h2 { font-size: 30px; letter-spacing: -.045em; font-weight: 600; margin: 6px 0 0; line-height: 1.05; }
 .vic-intel { display: grid; gap: 14px; margin-top: 18px; }
@@ -275,7 +275,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-verse-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 15px 16px; border-radius: 14px; background: var(--vic-panel-2); border: 1px solid var(--mx-line); }
 .vic-verse-card .vic-scripture { font-size: 17px; }
 .vic-uses { font-size: 11px; color: var(--mx-ink-3); text-align: right; }
-.vic-uses b { display: block; font-family: var(--mx-serif); font-size: 24px; color: var(--mx-gold); font-weight: 500; line-height: 1; }
+.vic-uses b { display: block; font-family: var(--mx-serif); font-size: 24px; color: var(--mx-gold-text); font-weight: 500; line-height: 1; }
 .vic-unwritten { margin-top: 18px; padding: 20px; border-radius: 16px; border: 1px dashed var(--mx-gold-line); background: var(--vic-panel-2); }
 .vic-unwritten p { margin: 6px 0 0; font-size: 14px; color: var(--mx-ink-2); }
 .vic-drill { margin-top: 18px; border-radius: 18px; padding: 20px; background: var(--vic-panel-2); border: 1px solid var(--mx-gold-line); }
@@ -289,10 +289,10 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-ride { display: grid; gap: 16px; margin-top: 22px; }
 .vic-early { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--mx-gold-wash); border: 1px solid var(--mx-gold-line); font-size: 13.5px; color: var(--mx-ink-2); line-height: 1.55; }
 .vic-early b { color: var(--mx-ink); }
-.vic-early svg { width: 16px; height: 16px; color: var(--mx-gold); flex-shrink: 0; margin-top: 2px; }
+.vic-early svg { width: 16px; height: 16px; color: var(--mx-gold-text); flex-shrink: 0; margin-top: 2px; }
 .vic-vs { display: grid; gap: 16px; margin-top: 18px; }
 .vic-vs-row strong { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; font-weight: 600; }
-.vic-vs-row strong em { font-style: normal; font-family: var(--mx-serif); font-size: 24px; font-weight: 500; color: var(--mx-gold); line-height: 1; white-space: nowrap; }
+.vic-vs-row strong em { font-style: normal; font-family: var(--mx-serif); font-size: 24px; font-weight: 500; color: var(--mx-gold-text); line-height: 1; white-space: nowrap; }
 .vic-vs-row.vic-dim strong em { color: var(--mx-ink-3); }
 .vic-vs-track { height: 12px; border-radius: 6px; background: var(--mx-line-2); margin-top: 7px; overflow: hidden; border: 1px solid var(--mx-line); }
 .vic-vs-track i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--vic-laid-edge), var(--vic-gold-2)); }
@@ -313,12 +313,12 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 
 .vic-word { position: relative; background: var(--mx-panel); border: 1px solid var(--mx-gold-line); border-radius: 18px; padding: 20px; box-shadow: var(--mx-shadow); }
 .vic-word-head { display: flex; align-items: center; gap: 10px; }
-.vic-mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--mx-gold-wash); border: 1px solid var(--mx-gold-line); color: var(--mx-gold); flex-shrink: 0; }
+.vic-mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--mx-gold-wash); border: 1px solid var(--mx-gold-line); color: var(--mx-gold-text); flex-shrink: 0; }
 .vic-mark svg { width: 14px; height: 14px; }
 .vic-word > p { margin: 12px 0 0; font-size: 15px; color: var(--mx-ink); line-height: 1.7; }
 .vic-orders { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .vic-orders li { padding-top: 9px; border-top: 1px solid var(--mx-line-2); font-size: 14px; color: var(--mx-ink-2); }
-.vic-orders li b { display: block; font-size: 10.5px; letter-spacing: .15em; text-transform: uppercase; color: var(--mx-gold); font-weight: 600; }
+.vic-orders li b { display: block; font-size: 10.5px; letter-spacing: .15em; text-transform: uppercase; color: var(--mx-gold-text); font-weight: 600; }
 .vic-orders li strong { color: var(--mx-ink); font-weight: 600; }/* ── Foundation & assembly ── */
 
 
@@ -476,7 +476,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
   padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 6px) max(6px, env(safe-area-inset-left, 0px));
 }
 .vic-mtabs button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: var(--mx-ink-3); padding: 5px 0; min-height: 50px; justify-content: center; }
-.vic-mtabs button[aria-current="page"] { color: var(--mx-gold); }
+.vic-mtabs button[aria-current="page"] { color: var(--mx-gold-text); }
 .vic-mtabs svg { width: 21px; height: 21px; }
 .vic-mtabs .vic-mid { position: relative; }
 .vic-mtabs .vic-mid .vic-av { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--mx-ink); color: var(--vic-gold-2); margin-top: -20px; border: 4px solid var(--mx-panel); box-shadow: 0 10px 24px -10px #0e121880; }
@@ -570,7 +570,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-pin-dots i.vic-on { background: var(--mx-gold); border-color: var(--mx-gold); } .vic-pin-dots.vic-bad { animation: vic-shake .35s; }
 @keyframes vic-shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 .vic-pin-err { min-height: 22px; margin: 10px 0 0; font-size: 13.5px; font-weight: 600; color: #b0564d; }
-.vic-pin-note { margin: 16px 0 0; padding: 9px 12px; border-radius: 12px; background: var(--mx-gold-wash); border: 1px solid var(--mx-gold-line); color: var(--mx-gold); font-size: 13.5px; font-weight: 600; }
+.vic-pin-note { margin: 16px 0 0; padding: 9px 12px; border-radius: 12px; background: var(--mx-gold-wash); border: 1px solid var(--mx-gold-line); color: var(--mx-gold-text); font-size: 13.5px; font-weight: 600; }
 .vic-pin-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px auto 18px; max-width: 276px; }
 .vic-pk { height: 60px; border-radius: 18px; background: var(--mx-panel); border: 1px solid var(--mx-line); font-family: var(--mx-serif); font-size: 28px; box-shadow: var(--mx-shadow); display: grid; place-items: center; transition: background .12s; }
 .vic-pk:active { background: var(--mx-gold-wash); } .vic-pk.vic-del { background: transparent; border-color: transparent; box-shadow: none; color: var(--mx-ink-3); } .vic-pk.vic-del svg { width: 20px; height: 20px; }
@@ -593,7 +593,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .mos-wall-strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 10px max(18px, env(safe-area-inset-left, 0px)) 10px; border-bottom: 1px solid var(--mx-line-2); background: var(--mx-bg); }
 .mos-wall-strip::-webkit-scrollbar { display: none; }
 .mos-wall-strip a, .mos-wall-strip button { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--mx-line); background: var(--mx-panel); color: var(--mx-ink-2); font-size: 13px; font-weight: 600; text-decoration: none; line-height: 1.4; white-space: nowrap; }
-.mos-wall-strip a[aria-current="page"] { background: var(--mx-gold-wash); border-color: var(--mx-gold); color: var(--mx-gold); }
+.mos-wall-strip a[aria-current="page"] { background: var(--mx-gold-wash); border-color: var(--mx-gold); color: var(--mx-gold-text); }
 .mos-wall-strip svg { width: 15px; height: 15px; }
 .mos-wall-strip .vic-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--mx-gold); }
 .vic-app .vic-mosback { text-decoration: none; }
@@ -601,9 +601,9 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 
 /* Links drawn as the design's buttons and rows. */
 .vic-app a.mos-wall-link { text-decoration: none; color: inherit; }
-.vic-app a.vic-link.mos-wall-link { color: var(--mx-gold); }
+.vic-app a.vic-link.mos-wall-link { color: var(--mx-gold-text); }
 .vic-app a.vic-btn.mos-wall-link { color: var(--mx-ink-2); }
-.vic-app .mos-wall-inline { color: var(--mx-gold); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.vic-app .mos-wall-inline { color: var(--mx-gold-text); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .vic-app .vic-link:disabled { opacity: .55; cursor: default; }
 .vic-app .vic-btn .animate-spin, .vic-app .vic-link .animate-spin { width: 16px; height: 16px; }
 .vic-app .vic-node svg { stroke-width: 3; }
@@ -614,7 +614,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .mos-wall-wait i { display: block; height: 96px; border-radius: 20px; background: var(--mx-line-2); animation: mos-wall-pulse 1.4s ease-in-out infinite; }
 .mos-wall-wait i:first-child { height: 180px; }
 @keyframes mos-wall-pulse { 50% { opacity: .5; } }
-.mos-wall-spin { display: flex; justify-content: center; padding: 34px 0; color: var(--mx-gold); }
+.mos-wall-spin { display: flex; justify-content: center; padding: 34px 0; color: var(--mx-gold-text); }
 .mos-wall-spin svg { width: 20px; height: 20px; }
 
 /* Foundation: the remove button on an entry. */
@@ -657,9 +657,9 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
    fixed light colours by premium.css). */
 .vic-app[data-time="night"] {
   --mx-bg: #0d1117; --mx-bg-2: #121821; --mx-panel: #141a22; --mx-well: #192029;
-  --mx-ink: #ece6d8; --mx-ink-2: #a9afb8; --mx-ink-3: #727a85;
+  --mx-ink: #ece6d8; --mx-ink-2: #a9afb8; --mx-ink-3: #878f9a;
   --mx-line: #242b35; --mx-line-2: #1d242d;
-  --mx-gold: #d5bb89; --mx-gold-2: #e4cc9c; --mx-gold-wash: #211c14; --mx-gold-line: #3c3425;
+  --mx-gold: #d5bb89; --mx-gold-text: #d5bb89; --mx-gold-2: #e4cc9c; --mx-gold-wash: #211c14; --mx-gold-line: #3c3425;
   --mx-inkp-a: #1b2430; --mx-inkp-b: #131a23; --mx-inkp-line: #303a47;
   --mx-shadow: 0 1px 2px #00000030, 0 22px 50px -30px #000000a0;
   color-scheme: dark;

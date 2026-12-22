@@ -2797,7 +2797,7 @@ Return ONLY valid JSON:
     ].filter(Boolean).join("\n---\n");
 
     try {
-      const verifyRaw = await callAI(apiKey, verifySystem, `VERIFY THIS DRAFT:\n\n${draftSample}`, MODEL_LIGHT, 0, 600);
+      const verifyRaw = await callAI(apiKey, verifySystem, `VERIFY THIS DRAFT:\n\n${draftSample}`, MODEL_LIGHT, 0, 4000);
       const verify = safeParseJSON<any>(verifyRaw, "VoiceVerification");
       console.log(`Voice Verification: cadence=${verify.cadence_score}, contrast=${verify.contrast_score}, dwelling=${verify.dwelling_score}, diagnostic=${verify.diagnostic_score}, filler=${verify.filler_count}, pass=${verify.overall_pass}`);
       (payload as any).voice_verification = verify;
@@ -2906,7 +2906,7 @@ Return ONLY valid JSON:
     ].filter(Boolean).join("\n");
 
     try {
-      const challengeRaw = await callAI(apiKey, challengeSystem, `CHALLENGE THIS DRAFT:\n\n${draftSummary}`, MODEL_LIGHT, 0, 800);
+      const challengeRaw = await callAI(apiKey, challengeSystem, `CHALLENGE THIS DRAFT:\n\n${draftSummary}`, MODEL_LIGHT, 0, 4000);
       const challenge = safeParseJSON<any>(challengeRaw, "SelfChallenge");
       console.log(`Self-Challenge: ${challenge.outcome} — ${challenge.reason?.slice(0, 80)}`);
 
@@ -2995,7 +2995,7 @@ CONTEXT:
 }`;
 
     try {
-      const stressRaw = await callAI(apiKey, stressSystem, `STRESS TEST:\n\n${[filteredDraft.title, filteredDraft.openingConnection?.slice(0, 300), filteredDraft.revelation1?.content?.slice(0, 300), filteredDraft.application?.slice(0, 200)].filter(Boolean).join("\n")}`, MODEL_LIGHT, 0, 800);
+      const stressRaw = await callAI(apiKey, stressSystem, `STRESS TEST:\n\n${[filteredDraft.title, filteredDraft.openingConnection?.slice(0, 300), filteredDraft.revelation1?.content?.slice(0, 300), filteredDraft.application?.slice(0, 200)].filter(Boolean).join("\n")}`, MODEL_LIGHT, 0, 4000);
       const stressResults = safeParseJSON<any>(stressRaw, "StressTests");
       (payload as any).stress_test_results = stressResults.tests || [];
 

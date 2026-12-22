@@ -188,7 +188,7 @@ export default function Landing() {
         <div className="s-wrap">
           <Head split eye="What we will not move on" title={<>Four principles.<br /><em>Not for negotiation.</em></>}
             lede="We do not aim to produce content. We aim to help people grow." />
-          <ul className="s-list">{PRINCIPLES.map(([t, d]) => <Reveal key={t} y={14}><li><strong>{t}</strong><p>{d}</p></li></Reveal>)}</ul>
+          <ul className="s-list">{PRINCIPLES.map(([t, d]) => <Reveal key={t} y={14} as="li"><strong>{t}</strong><p>{d}</p></Reveal>)}</ul>
         </div>
       </section>
 

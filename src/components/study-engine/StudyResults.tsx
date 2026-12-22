@@ -26,6 +26,7 @@
  * (the design's `mx-…`), and the study's heading and actions now sit above the
  * tab row here, because two of the actions belong to the open tab.
  */
+import { safeHtml } from "@/lib/safeHtml";
 import { useState, useCallback, useRef } from "react";
 import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
 import { ChevronDown, ChevronUp, Loader2, MessageCircleQuestion, ArrowRight, RefreshCw, Flame, StickyNote, X } from "lucide-react";
@@ -577,14 +578,14 @@ function MarkdownProse({ text }: { text: string }) {
   return (
     <div
       className="mos-study-prose"
-      dangerouslySetInnerHTML={{ __html: markdownToHtml(text) }}
+      dangerouslySetInnerHTML={{ __html: safeHtml(markdownToHtml(text)) }}
     />
   );
 }
 
 // Strips font/style declarations from injected HTML so it can't override
-// the app's global typography.
-function sanitizeHtml(html: string): string {
+// the app's global typography. This is about looks only: safeHtml makes it safe.
+function stripTypography(html: string): string {
   return html
     .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
     .replace(/style="([^"]*)"/gi, (_match, styles: string) => {
@@ -607,7 +608,7 @@ function HtmlProse({ html }: { html: string }) {
     <div
       style={{ fontFamily: 'inherit', fontSize: 'inherit' }}
       className="mos-study-html"
-      dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
+      dangerouslySetInnerHTML={{ __html: safeHtml(stripTypography(html)) }}
     />
   );
 }

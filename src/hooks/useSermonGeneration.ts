@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { parseSermonIntoSections } from "@/lib/parseSermonSections";
+import { emitCreditsChanged, emitOutOfCredits } from "@/lib/creditEvents";
 import { displayError } from "@/lib/edgeFunctionError";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
@@ -283,6 +284,7 @@ export function useSermonGeneration() {
       });
       if (!dispatchRes.ok) {
         const err = await dispatchRes.json().catch(() => ({}));
+        if (dispatchRes.status === 402 && err.code === "out_of_credits") emitOutOfCredits();
         // A plan limit is raised by the ai_jobs trigger and arrives as
         // "Failed to create job: <message>"; show the message itself.
         const msg = typeof err.error === "string" ? err.error.replace(/^Failed to create job:\s*/, "") : "";
@@ -290,6 +292,7 @@ export function useSermonGeneration() {
       }
       const dispatchData = await dispatchRes.json();
       const jobId: string = dispatchData.job_id;
+      emitCreditsChanged();
       activeJobIdRef.current = jobId;
 
       setGenerationPhase("Building your message...");

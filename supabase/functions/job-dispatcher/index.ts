@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requestKey, sameRequest } from "../_shared/same-request.ts";
 import { sermonCredits } from "../_shared/writing-complexity.ts";
 
 const corsHeaders = {
@@ -64,6 +65,25 @@ serve(async (req) => {
           ...corsHeaders,
           "Content-Type": "application/json"
         }}
+      );
+    }
+
+    // Nothing to work from: refuse before anything is charged.
+    const filled = (k: string) => typeof input_payload?.[k] === "string" && input_payload[k].trim().length > 0;
+    if ((job_type === "study" && !filled("scripture")) ||
+        (job_type === "sermon" && !filled("scripture") && !filled("topic") && !input_payload?.study_context)) {
+      return new Response(
+        JSON.stringify({ error: "Please enter a scripture, word or topic first.", code: "nothing_entered" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    // One price covers one job, so what goes into it has a ceiling. The largest real one so far was
+    // about 43,000 characters; this leaves room for several times that.
+    if (JSON.stringify(input_payload ?? {}).length > 250_000) {
+      return new Response(
+        JSON.stringify({ error: "That is too much text for one request. Please shorten it and try again.", code: "too_long" }),
+        { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
@@ -138,6 +158,31 @@ serve(async (req) => {
       payload.credit_units = sermonCredits(complexity, tier);
     }
 
+    // The same request sent twice (a double press, two tabs, a retry on a slow connection) is one job
+    // and one charge: while an identical one is still running, hand that one back.
+    const fingerprint = await requestKey([user.id, job_type, input_payload ?? {}]);
+    const { data: first, error: hitError } = await supabase.rpc("rate_limit_hit", {
+      p_key: `job:${fingerprint}`, p_max: 1, p_window_seconds: 20,
+    });
+    // A second press can arrive before the first one's row exists; give it a moment.
+    if (!hitError && first === false) await new Promise((r) => setTimeout(r, 1500));
+    const { data: running } = await supabase
+      .from("ai_jobs")
+      .select("id, status, input_payload")
+      .eq("user_id", user.id)
+      .eq("job_type", job_type)
+      .in("status", ["pending", "processing"])
+      .order("created_at", { ascending: true })
+      .limit(10);
+    const same = (running ?? []).find((j) => sameRequest(j.input_payload, payload));
+    if (same) {
+      console.log(`[job-dispatcher] identical ${job_type} job ${same.id} is already running; not starting another`);
+      return new Response(
+        JSON.stringify({ success: true, job_id: same.id, status: same.status, sections: getSectionsForJobType(job_type), already_running: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     // Create the job record instantly
     const { data: job, error: jobError } = await supabase
       .from("ai_jobs")
@@ -150,6 +195,15 @@ serve(async (req) => {
       .select()
       .single();
 
+    // Refused for credits, plan or pace: say so the way every other tool does (see _shared/credits.ts).
+    if (jobError?.code === "P0001") {
+      const reason = jobError.details;
+      const code = reason === "rate_limited" || reason === "byo_no_key" ? reason : reason === "no_credits" ? "out_of_credits" : "plan_locked";
+      return new Response(
+        JSON.stringify({ success: false, error: jobError.message, code }),
+        { status: code === "rate_limited" ? 429 : 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
     if (jobError || !job) {
       throw new Error(
         `Failed to create job: ${jobError?.message}`
@@ -183,16 +237,20 @@ serve(async (req) => {
       job_type,
       user.id,
       input_payload
-    ).catch((err) => {
+    ).catch(async (err) => {
       console.error("Worker trigger failed:", err);
-      // Update job status to failed
-      supabase
+      // Awaited: a query that nothing awaits is never sent, so the job used to stay "pending" until the
+      // sweep found it minutes later. Failing it here also returns the credits at once.
+      await supabase
         .from("ai_jobs")
         .update({
           status: "failed",
           error_message: userFacingFailure(err.message),
         })
-        .eq("id", job.id);
+        .eq("id", job.id)
+        // Only a job the worker never picked up. This call can time out while the worker is still
+        // writing; that job is the worker's to finish, or the sweep's.
+        .eq("status", "pending");
     });
     // deno-lint-ignore no-explicit-any
     const runtime = (globalThis as any).EdgeRuntime;

@@ -37,7 +37,7 @@
 .mos-kb .mx-kread .mx-facts.mos-kb-reading { color: var(--mx-on-ink-3); }
 .mos-kb .mx-krow .mx-acts .mx-btn { min-width: 78px; }
 @media (hover: hover) {
-  .mos-kb .mx-krow .mx-open:hover .mx-tt { color: var(--mx-gold); }
+  .mos-kb .mx-krow .mx-open:hover .mx-tt { color: var(--mx-gold-text); }
   .mos-kb .mx-ib44:hover, .mos-sheet .mx-x:hover { color: var(--mx-ink); }
   .mos-kb .mx-kex:hover { border-color: var(--mx-gold); color: var(--mx-ink); }
 }
