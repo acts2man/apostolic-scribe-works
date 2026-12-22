@@ -961,8 +961,7 @@ every 2 h, public pages daily). Rules that came out of it:
   emails did it, then was deleted. Rules that came out of it: a Stripe event for a deleted account is ignored
   (`syncSubscription`), approving a referral review releases its held credits and gift, an active own-key plan
   with no saved key gets `byo_no_key` (402) instead of spending credits.
-- Auth email: no custom SMTP is set, so Supabase's own mailer (2 emails an hour) sends sign-up confirmations and
-  password resets. Set Resend SMTP in Supabase Auth before launch.
+- Auth email goes through the `send-auth-email` hook and Resend (since 2026-12-17).
 
 **Launch audit (2026-12-20).** Rules that came out of it:
 - The live Stripe account is shared with the owner's other business (Reputation Guardians); the webhook sees its events.
@@ -972,6 +971,24 @@ every 2 h, public pages daily). Rules that came out of it:
 - `_shared/meter.ts` retries Anthropic 429/529 twice (retry-after, capped 10 s) for every function.
 - Monthly -> yearly resets to a full month of credits (`grant_plan_credits`, new anchor = new cycle).
 - pg_cron `reap-stuck-ai-jobs` (every 5 min) fails stuck jobs for everyone; the refund trigger returns their credits.
+
+**Production readiness audit (2026-12-22, PRs 177, 178, 179).** Rules that came out of it:
+- A failed read is never shown as empty, "Free" or zero: hooks throw, pages show `LoadFailed`. Dropped connections read as
+  plain words through `displayError`.
+- Nothing a member wrote is dropped in silence. A finished message goes into My Sermons by itself (`keepMessage`,
+  `SermonBuilder.tsx`; `content.jobId` stops a second recovery); New message and opening another one store first
+  (`storeBeforeLeaving`). Notes keep trying and Done stays open on a failed save. A study left while it was written is
+  offered on the start screen (`useEarlierStudy`), never opened by itself.
+- `useSermons` lists WITHOUT `content` (65 KB each; it was half the database's load). Use `loadSermon(id)` for the text.
+  `sermons.preaching_style` is not a column; the style is `content.preaching_style`.
+- The Reader takes KJV from bible-api.com for 5 s, then from our own `verses` (`ownKjvChapter`).
+- `sameRequest` in job-dispatcher answers a double press with the first job; an empty study is refused before any charge.
+  Model answers cut off at the token limit are retried or failed, never saved as finished.
+- HTML from a model or a member goes through `safeHtml` before it is set. The site sends a CSP (`public/_headers`): a new
+  outside host must be added there.
+- Gold text on paper uses `--mx-gold-text` (site: `--gold-text`); the brighter golds fail contrast at text size.
+- Capacity on the Micro database: about 640 requests a second. 500 people using the app at once stayed under 1 s for 95%
+  of requests, with about 130 MB of memory free. Rollback and restore: `docs/RESTORE.md`.
 
 **The knowledge base it reads** is `app_knowledge` (search: `search_app_knowledge`). Rebuild it after any change that
 alters behaviour: edit `docs/app-knowledge/*.md` or this file, then `NODE_USE_ENV_PROXY=1 node scripts/sync-app-knowledge.mjs`.
