@@ -550,6 +550,12 @@ async function callAI(apiKey: string, system: string, user: string, model = MODE
   const result = await response.json();
   let text = (result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
   if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  // Thinking shares max_tokens with the answer, so a small ceiling can come back with no text at
+  // all. That is a failure (the credits go back), never a blank answer.
+  if (!text) {
+    console.error(`Claude returned no text (stop_reason ${result.stop_reason ?? "?"})`);
+    throw new Error("No answer came back. Please try again.");
+  }
   return text;
 }
 
@@ -1835,7 +1841,7 @@ ${isSummary
 - If they said something the passage does not say, say so gently and show them what it does say.
 - KJV only. Under 140 words. Plain sentences, no headings, no lists, no markdown.`}`;
       const userPrompt = `${grounding ? `${grounding}\n\n` : ""}${history ? `Their study so far:\n${history}\n\n` : ""}${isSummary ? "Summarize their study." : `The question (${step}): ${gq}\nTheir answer: ${answer}`}`;
-      const raw = await callAI(ANTHROPIC_API_KEY, systemPrompt, userPrompt, MODEL_STUDY, isSummary ? 900 : 700);
+      const raw = await callAI(ANTHROPIC_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       const gated = await applyDoctrinalIntegrityGateText(ANTHROPIC_API_KEY, raw, `guide:${passage}:${step}`);
       return new Response(JSON.stringify({ response: gated }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 

@@ -35,7 +35,7 @@
 /* Dictation: the shared MicButton, dressed as a toolbar button. */
 .mos-preach-mic { display: inline-flex; align-items: center; flex-shrink: 0; }
 .mos-preach .mx-ntools .mos-preach-mic > button { flex: 0 0 40px; width: 40px; height: 42px; border-radius: 10px; color: var(--mx-ink-2); background: none; }
-.mos-preach .mx-ntools .mos-preach-mic > button:hover { color: var(--mx-gold); background: var(--mx-gold-wash); }
+.mos-preach .mx-ntools .mos-preach-mic > button:hover { color: var(--mx-gold-text); background: var(--mx-gold-wash); }
 .mos-preach .mx-ntools .mos-preach-mic > button svg { width: 18px; height: 18px; }
 .mos-preach-mic > div { height: 40px; background: var(--mx-panel); border-color: var(--mx-gold-line); box-shadow: none; }
 .mos-preach .mx-ntools .mos-preach-mic > div button { flex: 0 0 auto; min-width: 0; max-width: none; width: 30px; height: 30px; border-radius: 50%; }
@@ -93,16 +93,16 @@
 .mos-preach-inline { position: relative; display: flex; flex-direction: column; height: 100%; background: var(--mx-bg); }
 .mos-preach-inline .mos-preach-ibar { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--mx-line); background: var(--mx-panel); flex-shrink: 0; }
 .mos-preach-inline .mos-preach-ibar .mx-label { display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mx-ink-3); }
-.mos-preach-inline .mos-preach-ibar .mx-label svg { width: 13px; height: 13px; color: var(--mx-gold); }
+.mos-preach-inline .mos-preach-ibar .mx-label svg { width: 13px; height: 13px; color: var(--mx-gold-text); }
 .mos-preach-inline .mos-preach-ibar .mx-sp { flex: 1; }
 .mos-preach-inline .mos-preach-prog { display: none; align-items: center; gap: 10px; font-size: 11px; color: var(--mx-ink-3); font-variant-numeric: tabular-nums; }
 .mos-preach-inline .mos-preach-prog i { width: 80px; height: 3px; border-radius: 3px; background: var(--mx-line); overflow: hidden; }
 .mos-preach-inline .mos-preach-prog i b { display: block; height: 100%; background: var(--mx-gold); border-radius: 3px; transition: width .5s ease; }
-.mos-preach-inline .mos-preach-prog em { font-style: normal; font-weight: 600; color: var(--mx-gold); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mos-preach-inline .mos-preach-prog em { font-style: normal; font-weight: 600; color: var(--mx-gold-text); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mos-preach-inline .mos-preach-ib { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: var(--mx-ink-2); flex-shrink: 0; }
 .mos-preach-inline .mos-preach-ib svg { width: 15px; height: 15px; }
 .mos-preach-inline .mos-preach-ib:disabled { opacity: .25; }
-.mos-preach-inline .mos-preach-ib[aria-pressed="true"] { background: var(--mx-gold-wash); color: var(--mx-gold); }
+.mos-preach-inline .mos-preach-ib[aria-pressed="true"] { background: var(--mx-gold-wash); color: var(--mx-gold-text); }
 .mos-preach-inline .mos-preach-ibar .mx-zm { min-width: 40px; text-align: center; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--mx-ink-3); }
 .mos-preach-inline .mos-preach-ibar i.mx-sep { width: 1px; height: 18px; background: var(--mx-line); margin: 0 3px; }
 .mos-preach-inline .mos-preach-iscroll { flex: 1; min-height: 0; overflow-y: auto; }
@@ -114,11 +114,11 @@
 .mos-preach-nav .mos-preach-navrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0 8px 0 16px; min-height: 38px; font-size: 13px; font-weight: 600; color: var(--mx-ink-2); cursor: pointer; }
 .mos-preach-nav .mos-preach-navrow > i { width: 6px; height: 6px; border-radius: 50%; background: var(--mx-line); flex-shrink: 0; }
 .mos-preach-nav .mos-preach-navrow > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mos-preach-nav .mos-preach-navrow[data-on="true"] { background: var(--mx-gold-wash); color: var(--mx-gold); } .mos-preach-nav .mos-preach-navrow[data-on="true"] > i { background: var(--mx-gold); }
+.mos-preach-nav .mos-preach-navrow[data-on="true"] { background: var(--mx-gold-wash); color: var(--mx-gold-text); } .mos-preach-nav .mos-preach-navrow[data-on="true"] > i { background: var(--mx-gold); }
 .mos-preach-nav .mos-preach-navrow[data-done="true"]:not([data-on="true"]) { color: var(--mx-ink-3); } .mos-preach-nav .mos-preach-navrow[data-done="true"]:not([data-on="true"]) > span { text-decoration: line-through; }
 .mos-preach-nav .mos-preach-navrow[data-done="true"] > i { background: var(--mx-gold-line); }
 .mos-preach-nav .mos-preach-done { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--mx-line); flex-shrink: 0; } .mos-preach-nav .mos-preach-done svg { width: 13px; height: 13px; }
-.mos-preach-nav .mos-preach-done[aria-pressed="true"] { background: var(--mx-gold-wash); color: var(--mx-gold); }
+.mos-preach-nav .mos-preach-done[aria-pressed="true"] { background: var(--mx-gold-wash); color: var(--mx-gold-text); }
 .mos-preach-rail { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 20; display: none; flex-direction: column; align-items: center; gap: 6px; }
 .mos-preach-rail button { width: 6px; height: 8px; border-radius: 6px; background: var(--mx-line); transition: height .3s, background .3s; }
 .mos-preach-rail button[data-done="true"] { background: var(--mx-gold-line); } .mos-preach-rail button[data-on="true"] { height: 20px; background: var(--mx-gold); }

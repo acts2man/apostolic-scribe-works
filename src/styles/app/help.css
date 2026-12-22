@@ -11,14 +11,14 @@
 .mos-help-list { list-style: none; margin: 12px 0 0; padding: 0; }
 .mos-help-list li + li { border-top: 1px solid var(--mx-line-2); }
 .mos-help-list a { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 14px 2px; color: var(--mx-ink); }
-.mos-help-list a:hover strong { color: var(--mx-gold); }
+.mos-help-list a:hover strong { color: var(--mx-gold-text); }
 .mos-help-li-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .mos-help-li-top strong { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mos-help-li-meta { grid-column: 1; font-size: 12.5px; color: var(--mx-ink-3); }
 .mos-help-list .mos-help-st { grid-column: 2; grid-row: 1 / span 2; }
 .mos-help-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mx-gold); flex-shrink: 0; }
 
-.mos-help-st-waiting_on_user { background: var(--mx-gold-wash); border-color: var(--mx-gold-line); color: var(--mx-gold); }
+.mos-help-st-waiting_on_user { background: var(--mx-gold-wash); border-color: var(--mx-gold-line); color: var(--mx-gold-text); }
 .mos-help-st-resolved, .mos-help-st-closed { color: #4f7a55; border-color: #cfe0cf; }
 
 .mos-help-thread { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 14px; }

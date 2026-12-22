@@ -1,5 +1,6 @@
 import { displayError } from "@/lib/edgeFunctionError";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { toast } from "sonner";
 import {
   fetchChapter,
   searchBible,
@@ -25,29 +26,39 @@ export function useBibleReader(
   const [compareVerses, setCompareVerses] = useState<BibleVerse[]>([]);
   const [isCompareLoading, setIsCompareLoading] = useState(false);
 
+  // Turning pages quickly starts several loads; only the newest may fill the page, or a slow
+  // earlier chapter would land under a later chapter's heading.
+  const newestLoad = useRef(0);
+  const newestCompare = useRef(0);
+
   const loadChapter = useCallback(async () => {
+    const mine = ++newestLoad.current;
     setIsLoading(true);
     setError(null);
     try {
       const data = await fetchChapter(book, chapter, translation);
-      setVerses(data.verses);
+      if (mine === newestLoad.current) setVerses(data.verses);
     } catch (err: any) {
+      if (mine !== newestLoad.current) return;
       setError(displayError(err, "Could not load this chapter."));
       setVerses([]);
     } finally {
-      setIsLoading(false);
+      if (mine === newestLoad.current) setIsLoading(false);
     }
   }, [book, chapter, translation]);
 
   const loadCompare = useCallback(async () => {
+    const mine = ++newestCompare.current;
     setIsCompareLoading(true);
     try {
       const data = await fetchChapter(book, chapter, compareTranslation);
-      setCompareVerses(data.verses);
-    } catch {
+      if (mine === newestCompare.current) setCompareVerses(data.verses);
+    } catch (err) {
+      if (mine !== newestCompare.current) return;
       setCompareVerses([]);
+      toast.error(displayError(err, "The second translation could not be loaded. Please try again."));
     } finally {
-      setIsCompareLoading(false);
+      if (mine === newestCompare.current) setIsCompareLoading(false);
     }
   }, [book, chapter, compareTranslation]);
 

@@ -154,6 +154,15 @@ Deno.serve(async (req) => {
       const pin = String(body?.pin || "");
       if (!PIN_REGEX.test(pin)) return json({ ok: false, error: "invalid_pin" });
 
+      // The try is counted before the PIN is checked, one at a time in the database, so guesses sent
+      // all at once cannot share a count (production audit, 2026-12-22).
+      const { data: turn, error: turnErr } = await admin.rpc("victory_pin_take_attempt", {
+        p_user: user.id, p_max: MAX_ATTEMPTS, p_lock_minutes: LOCK_MINUTES,
+      });
+      if (turnErr || !turn) return json({ ok: false, error: "server_error" }, 500);
+      if (turn.locked) return json({ ok: false, locked: true, retryAfterSeconds: turn.retry_after });
+      if (!turn.ok) return json({ ok: false, hasPin: false });
+
       const candidate = await pbkdf2Hex(pin, row.pin_salt, row.iterations || PBKDF2_ITERATIONS);
       if (timingSafeEqual(candidate, row.pin_hash)) {
         await admin
@@ -163,18 +172,8 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
 
-      const attempts = (row.failed_attempts || 0) + 1;
-      const willLock = attempts >= MAX_ATTEMPTS;
-      await admin
-        .from("victory_pin_credentials")
-        .update({
-          failed_attempts: willLock ? 0 : attempts,
-          locked_until: willLock ? new Date(nowMs + LOCK_MINUTES * 60_000).toISOString() : null,
-        })
-        .eq("user_id", user.id);
-
-      if (willLock) return json({ ok: false, locked: true, retryAfterSeconds: LOCK_MINUTES * 60 });
-      return json({ ok: false, remainingAttempts: MAX_ATTEMPTS - attempts });
+      if (turn.locks) return json({ ok: false, locked: true, retryAfterSeconds: LOCK_MINUTES * 60 });
+      return json({ ok: false, remainingAttempts: turn.remaining });
     }
 
     // ── reset: clear the PIN after a fresh step-up re-authentication ──

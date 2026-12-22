@@ -19,8 +19,8 @@
 .mos-pages-guide .mx-gprose > :last-child { margin-bottom: 0; }
 .mos-pages-guide .mx-gprose :is(h1, h2, h3, h4) { margin: 20px 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -.025em; line-height: 1.3; color: var(--mx-ink); }
 .mos-pages-guide .mx-gprose em { color: var(--mx-ink); }
-.mos-pages-guide .mx-gprose a { color: var(--mx-gold); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.mos-pages-guide .mx-gprose code { padding: 1px 6px; border-radius: 6px; background: var(--mx-gold-wash); color: var(--mx-gold); font-size: .92em; }
+.mos-pages-guide .mx-gprose a { color: var(--mx-gold-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.mos-pages-guide .mx-gprose code { padding: 1px 6px; border-radius: 6px; background: var(--mx-gold-wash); color: var(--mx-gold-text); font-size: .92em; }
 .mos-pages-guide .mx-gprose hr { border: 0; border-top: 1px solid var(--mx-line); margin: 18px 0; }
 .mos-pages-guide .mx-gprose img { max-width: 100%; height: auto; border-radius: 12px; }
 .mos-pages-guide .mx-gprose { overflow-wrap: anywhere; }

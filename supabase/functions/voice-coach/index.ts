@@ -907,9 +907,11 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
 
     if (action === "chat") {
       // Conversational refinement — stream response
-      const chatMessages = (messages || []).map((m: any) => ({
-        role: m.role, content: m.content,
+      // One price per turn, so only the newest turns go with it, starting on the preacher's own words.
+      const chatMessages = (Array.isArray(messages) ? messages : []).slice(-40).map((m: any) => ({
+        role: m.role, content: typeof m.content === "string" ? m.content.slice(0, 60_000) : m.content,
       }));
+      while (chatMessages.length > 1 && chatMessages[0].role !== "user") chatMessages.shift();
 
       const response = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",

@@ -10,6 +10,7 @@
 
 import { requireUser } from "../_shared/auth.ts";
 import { withMeter } from "../_shared/meter.ts";
+import { siteOrigin } from "../_shared/site-origin.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { encryptKey, forgetByoKey, looksLikeAnthropicKey } from "../_shared/byo.ts";
 import { ACTIVE_STATES, admin, log, planPriceId, stripeClient, usableCustomerId, victoryPriceId } from "../_shared/stripe-sync.ts";
@@ -123,7 +124,7 @@ Deno.serve(withMeter(async (req) => {
       let customerId: string | undefined = await usableCustomerId(stripe, sub?.stripe_customer_id);
       if (!customerId) customerId = (await stripe.customers.list({ email, limit: 1 })).data[0]?.id;
 
-      const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://getministryos.com";
+      const origin = siteOrigin(req);
       const session = await stripe.checkout.sessions.create({
         customer: customerId,
         customer_email: customerId ? undefined : email,

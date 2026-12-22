@@ -104,7 +104,7 @@ export default function VictoryAssistantPage() {
         <div className="s-wrap">
           <Head split eye="The five gates" title={<>Where the enemy<br /><em>looks for a way in.</em></>}
             lede="Every gate has its own verse, and its own record of how it is holding." />
-          <ul className="s-list">{GATES.map(([g, w, v]) => <Reveal key={g} y={14}><li><strong>{g}</strong><p>{w} {v}</p></li></Reveal>)}</ul>
+          <ul className="s-list">{GATES.map(([g, w, v]) => <Reveal key={g} y={14} as="li"><strong>{g}</strong><p>{w} {v}</p></Reveal>)}</ul>
         </div>
       </section>
 
@@ -135,7 +135,7 @@ export default function VictoryAssistantPage() {
       <section className="s-band paper">
         <div className="s-wrap">
           <Head split eye="Your first week" title={<>You do not have to do<br /><em>everything at once.</em></>} lede="Walk it in order. Do these six things and you have begun." />
-          <ol className="s-list">{FIRST.map(([t, d], i) => <Reveal key={t} y={14}><li><strong><span style={{ color: "var(--gold)", fontStyle: "italic", marginRight: 14 }}>{i + 1}</span>{t}</strong><p>{d}</p></li></Reveal>)}</ol>
+          <ol className="s-list">{FIRST.map(([t, d], i) => <Reveal key={t} y={14} as="li"><strong><span style={{ color: "var(--gold-text)", fontStyle: "italic", marginRight: 14 }}>{i + 1}</span>{t}</strong><p>{d}</p></Reveal>)}</ol>
         </div>
       </section>
 

@@ -113,14 +113,8 @@ export async function userFor(
     const customer = await stripe.customers.retrieve(customerId);
     const email = !("deleted" in customer && customer.deleted) ? (customer as Stripe.Customer).email : null;
     if (email) {
-      const wanted = email.toLowerCase();
-      for (let page = 1; page <= 20; page++) {
-        const { data: list, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
-        if (error || !list) break;
-        const hit = list.users.find((u) => (u.email ?? "").toLowerCase() === wanted);
-        if (hit) return hit.id;
-        if (list.users.length < 1000) break;
-      }
+      const id = await findUserIdByEmail(db, email);
+      if (id) return id;
     }
   }
   return null;
@@ -285,17 +279,12 @@ export async function grantForInvoice(stripe: Stripe, db: ReturnType<typeof admi
 }
 
 
-/** The auth user with this email, if any (small user base: a paged scan). */
+/** The auth user with this email, if any. One indexed lookup; a failure throws, because "no account"
+ *  is the wrong answer to give a checkout when the question was never asked. */
 export async function findUserIdByEmail(db: ReturnType<typeof admin>, email: string): Promise<string | null> {
-  const wanted = email.trim().toLowerCase();
-  for (let page = 1; page <= 50; page++) {
-    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error || !data) return null;
-    const hit = data.users.find((u) => (u.email ?? "").toLowerCase() === wanted);
-    if (hit) return hit.id;
-    if (data.users.length < 1000) return null;
-  }
-  return null;
+  const { data, error } = await db.rpc("find_user_id_by_email", { p_email: email });
+  if (error) throw new Error(`find_user_id_by_email: ${error.message}`);
+  return (data as string | null) ?? null;
 }
 
 /** The 7-day trial is once per person: no trial if this email ever had a subscription in Stripe. */

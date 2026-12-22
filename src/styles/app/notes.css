@@ -31,7 +31,7 @@
 @media (hover: hover) {
   .mos-notes-col .mx-nrow { transition: border-color .16s; }
   .mos-notes-col .mx-nrow:hover { border-color: var(--mx-gold-line); }
-  .mos-notes-col .mx-nrow .mx-open:hover .mx-tt { color: var(--mx-gold); }
+  .mos-notes-col .mx-nrow .mx-open:hover .mx-tt { color: var(--mx-gold-text); }
   .mos-notes-col .mx-nrow .mx-del:hover { color: #a3463f; }
   .mos-notes-col .mx-nfeat .mx-del:hover { color: var(--mx-on-ink); }
   .mos-notes-col .mx-nfeat .mx-go svg { transition: transform .2s; }
@@ -98,8 +98,8 @@
 .mos-notes-add .mos-notes-pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 9px 14px; text-align: left; border: 1px solid var(--mx-line); border-radius: 14px; background: var(--mx-well); transition: border-color .16s, background .16s; }
 .mos-notes-add .mos-notes-pick > span { flex: 1; min-width: 0; display: block; }
 .mos-notes-add .mos-notes-pick strong { display: block; font-size: 14.5px; font-weight: 600; letter-spacing: -.02em; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mos-notes-add .mos-notes-pick em { display: block; font-family: var(--mx-serif); font-style: italic; font-size: calc(15.5px * var(--mx-ss)); line-height: 1.2; color: var(--mx-gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mos-notes-add .mos-notes-pick svg { width: 16px; height: 16px; color: var(--mx-gold); }
+.mos-notes-add .mos-notes-pick em { display: block; font-family: var(--mx-serif); font-style: italic; font-size: calc(15.5px * var(--mx-ss)); line-height: 1.2; color: var(--mx-gold-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mos-notes-add .mos-notes-pick svg { width: 16px; height: 16px; color: var(--mx-gold-text); }
 .mos-notes-add .mos-notes-pick[aria-pressed="true"] { border-color: var(--mx-gold); background: var(--mx-gold-wash); }
 .mos-notes-add .mx-btn svg.mos-notes-spin { animation: mx-spin .9s linear infinite; }
 .mos-notes-add .mx-btn:hover svg { transform: none; }

@@ -134,7 +134,7 @@ export default function Auth() {
               </div>
               <button
                 onClick={() => setMode("signin")}
-                className="text-sm text-accent font-medium hover:underline"
+                className="text-sm text-[#7a602d] font-medium hover:underline"
               >
                 ← Back to sign in
               </button>
@@ -158,7 +158,7 @@ export default function Auth() {
               <button
                 type="button"
                 onClick={() => setMode("signin")}
-                className="text-sm text-accent font-medium hover:underline"
+                className="text-sm text-[#7a602d] font-medium hover:underline"
               >
                 ← Back to sign in
               </button>
@@ -275,7 +275,7 @@ export default function Auth() {
                           setResetEmail(email);
                           setMode("forgot");
                         }}
-                        className="text-sm font-medium text-accent hover:underline"
+                        className="text-sm font-medium text-[#7a602d] hover:underline"
                       >
                         Forgot password?
                       </button>
@@ -299,8 +299,8 @@ export default function Auth() {
                 {isSignUp && (
                   <p className="text-center text-xs text-muted-foreground">
                     By creating an account you agree to the{" "}
-                    <Link to="/terms" className="text-accent hover:underline">Terms</Link> and{" "}
-                    <Link to="/privacy" className="text-accent hover:underline">Privacy Policy</Link>.
+                    <Link to="/terms" className="text-[#7a602d] hover:underline">Terms</Link> and{" "}
+                    <Link to="/privacy" className="text-[#7a602d] hover:underline">Privacy Policy</Link>.
                   </p>
                 )}
               </form>
@@ -309,7 +309,7 @@ export default function Auth() {
                 {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
                 <button
                   onClick={() => setMode(isSignUp ? "signin" : "signup")}
-                  className="text-accent font-medium hover:underline"
+                  className="text-[#7a602d] font-medium hover:underline"
                 >
                   {isSignUp ? "Sign in" : "Sign up"}
                 </button>

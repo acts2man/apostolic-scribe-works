@@ -24,6 +24,7 @@
  */
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { emitCreditsChanged, emitOutOfCredits } from "@/lib/creditEvents";
 import { displayError } from "@/lib/edgeFunctionError";
 
 // Watchdog timings. The poll is a safety net behind realtime, not the primary
@@ -277,6 +278,7 @@ export function useJobRunner() {
 
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
+        if (response.status === 402 && err.code === "out_of_credits") emitOutOfCredits();
         // Both halves used to be technical: the dispatcher's raw err.error, and
         // a fabricated "Dispatcher error 500" when it sent nothing at all.
         throw new Error(
@@ -290,6 +292,7 @@ export function useJobRunner() {
 
       const data = await response.json();
       const jobId: string = data.job_id;
+      emitCreditsChanged();
 
       const initialSections: Record<string, JobSection> = {};
       ((data.sections ?? []) as string[]).forEach((name) => {

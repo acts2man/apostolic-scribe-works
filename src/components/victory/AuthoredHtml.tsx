@@ -1,7 +1,8 @@
+import { safeHtml } from "@/lib/safeHtml";
 import { cn } from "@/lib/utils";
 
 // Renders admin-authored TipTap HTML (Why/Principle/etc.). Authored only by the
-// admin via the area-teaching editor, so this is trusted content.
+// admin via the area-teaching editor; cleaned all the same.
 export default function AuthoredHtml({ html, className }: { html?: string | null; className?: string }) {
   if (!html || !html.replace(/<[^>]+>/g, "").trim()) return null;
   return (
@@ -21,7 +22,7 @@ export default function AuthoredHtml({ html, className }: { html?: string | null
         "prose-hr:border-warm-white/15",
         className,
       )}
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: safeHtml(html) }}
     />
   );
 }

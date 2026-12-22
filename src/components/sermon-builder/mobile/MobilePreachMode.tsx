@@ -1,3 +1,4 @@
+import { safeHtml } from "@/lib/safeHtml";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import ReactMarkdown from "react-markdown";
@@ -99,7 +100,7 @@ export default function MobilePreachMode({
           ) : current.contentHtml ? (
             <div
               className="mx-nbody mx-rbody"
-              dangerouslySetInnerHTML={{ __html: current.contentHtml }}
+              dangerouslySetInnerHTML={{ __html: safeHtml(current.contentHtml) }}
             />
           ) : (
             <div className="mx-nbody mx-rbody">

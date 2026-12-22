@@ -30,7 +30,7 @@
 /* ── The sheet that hands an idea or an illustration to the Message Builder ── */
 .mos-pages-give { margin-top: 16px; padding: 4px 16px 16px; border-radius: 16px; border: 1px solid var(--mx-line-2); background: var(--mx-well); }
 .mos-pages-give .mx-f-label { margin: 14px 0 5px; }
-.mos-pages-give-ref { font-family: var(--mx-serif); font-style: italic; font-size: calc(19px * var(--mx-ss)); line-height: 1.2; color: var(--mx-gold); }
+.mos-pages-give-ref { font-family: var(--mx-serif); font-style: italic; font-size: calc(19px * var(--mx-ss)); line-height: 1.2; color: var(--mx-gold-text); }
 .mos-pages-give-text { font-size: 14.5px; line-height: 1.6; color: var(--mx-ink); overflow-wrap: anywhere; }
 .mos-pages-give-note { margin-top: 14px; font-size: 13px; line-height: 1.55; color: var(--mx-ink-3); }
 .mos-pages-sheet .mx-two .mx-btn { padding-inline: 12px; }
@@ -42,11 +42,11 @@
 @media (hover: hover) {
   .mos-pages-res :is(.mx-krow, .mx-tcard, .mx-icard) { transition: border-color .16s; }
   .mos-pages-res :is(.mx-krow:not(.mx-soon), .mx-tcard, .mx-icard):hover { border-color: var(--mx-gold-line); }
-  .mos-pages-res :is(.mx-krow, .mx-icard) .mx-open:hover .mx-tt, .mos-pages-res .mx-tcard .mx-open:hover .mx-tt { color: var(--mx-gold); }
+  .mos-pages-res :is(.mx-krow, .mx-icard) .mx-open:hover .mx-tt, .mos-pages-res .mx-tcard .mx-open:hover .mx-tt { color: var(--mx-gold-text); }
   .mos-pages-res .mx-krow.mx-soon .mx-open:hover .mx-tt { color: var(--mx-ink); }
   .mos-pages-res .mx-chip:not(span):hover, .mos-pages-res .mx-ttl-b:hover { border-color: var(--mx-gold-line); }
   .mos-pages-res .mx-ttl-b svg, .mos-pages-res .mx-nfeat .mx-go svg { transition: transform .2s; }
   .mos-pages-res .mx-ttl-b:hover svg, .mos-pages-res .mx-nfeat .mx-open:hover .mx-go svg { transform: translateX(3px); }
-  .mos-pages-res .mx-ib44:hover { color: var(--mx-gold); }
+  .mos-pages-res .mx-ib44:hover { color: var(--mx-gold-text); }
   .mos-pages-res .mx-nfeat .mx-ib44:hover { color: var(--mx-lamp); }
 }
