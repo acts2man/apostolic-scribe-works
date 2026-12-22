@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { lockVictory } from "@/lib/victoryLock";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 import {
@@ -75,6 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [actualUser, setActualUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  /** True while the person is signing out on purpose. */
+  const leavingRef = useRef(false);
   const [authLoading, setAuthLoading] = useState(true);
 
   const [canViewAs, setCanViewAs] = useState(false);
@@ -92,7 +95,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // The session ended by itself (expired, or ended on another device). Without a word the
+      // app turns into the empty guest view, which reads as "my work is gone".
+      if (event === "SIGNED_OUT") lockVictory();
+      if (event === "SIGNED_OUT" && !leavingRef.current && !/^\/(auth|reset-password)/.test(window.location.pathname)) {
+        toast.info("You have been signed out. Sign in again to see your work.", {
+          id: "session-ended", duration: 30000,
+          action: { label: "Sign in", onClick: () => window.location.assign("/auth") },
+        });
+      }
       setSession(session);
       setActualUser(session?.user ?? null);
       setAuthLoading(false);
@@ -207,8 +219,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     lockVictory(); // Walk in Victory never stays open across a sign-out.
     if (viewAsLogId || readSavedViewAs()) await stopViewAs();
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    leavingRef.current = true;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    } finally {
+      leavingRef.current = false;
+    }
   };
 
   const user = useMemo(

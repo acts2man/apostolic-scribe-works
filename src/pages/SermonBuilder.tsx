@@ -16,7 +16,7 @@ import {
 } from "@/components/sermon-builder/BuilderParts";
 import ManuscriptEditor from "@/components/manuscript/ManuscriptEditor";
 import DraftCanvas, { initSectionsFromSermon, type DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
-import { useSermonGeneration, type GeneratedSermon } from "@/hooks/useSermonGeneration";
+import { useSermonGeneration, dismissSermonJob, type GeneratedSermon } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useProfile } from "@/hooks/useProfile";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -83,7 +83,7 @@ export default function SermonBuilder() {
   const fromStudy = (location.state as any)?.fromStudy;
   const fromNotes = (location.state as any)?.fromNotes;
 
-  const { profile: voiceProfileData, isLoading: isVoiceProfileLoading } = useVoiceProfile();
+  const { profile: voiceProfileData, isLoading: isVoiceProfileLoading, loadError: voiceProfileError } = useVoiceProfile();
   const [selectedStarterTemplate, setSelectedStarterTemplate] = useState<StarterTemplate | null>(null);
   const [activeSermonId, setActiveSermonId] = useState<string | null>(null);
   // [DIAG] temporary — cold-load tracing; remove once the bug is found.
@@ -100,7 +100,7 @@ export default function SermonBuilder() {
   } = useSermonGeneration();
   const { sermons, saveSermon, updateSermon, silentUpdateSermon, deleteSermon } = useSermons();
   const { canGenerate } = useSubscription();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, isViewingAs } = useAuth();
   const { submitRevisionComparison } = useCorrectionMemory();
 
   // ── Preaching style (Phase 1 skeleton — all styles route to the revelatory
@@ -220,7 +220,6 @@ export default function SermonBuilder() {
   const [showPreaching, setShowPreaching] = useState(false);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
   const [studyBanner, setStudyBanner] = useState<{ scripture: string } | null>(null);
-  const [autoSavedFromStudy, setAutoSavedFromStudy] = useState(false);
 
   // What is open over the page: the assistant (a sheet on narrower screens), the "more"
   // menu, or the delete confirmation. Held here so the dock's intents can open them.
@@ -281,7 +280,8 @@ export default function SermonBuilder() {
   });
 
   const hasVoiceProfile = !!voiceProfileData && voiceProfileData.overall_confidence > 15;
-  const needsStarterTemplate = !isVoiceProfileLoading && !hasVoiceProfile && !selectedStarterTemplate;
+  // A profile that could not be read is not a missing one: do not ask an experienced member to start over.
+  const needsStarterTemplate = !isVoiceProfileLoading && !voiceProfileError && !hasVoiceProfile && !selectedStarterTemplate;
   const isAutoBuilding = !!(fromStudy || fromNotes || studyBanner);
 
   // Sync sermon → draft canvas. CRITICAL: only seed sections from a fresh sermon
@@ -376,8 +376,13 @@ export default function SermonBuilder() {
   // requiring the user to click Save. Workspace_sessions still mirrors for instant
   // restore, but the DB row is the canonical truth.
   const dbAutosaveRef = useRef<ReturnType<typeof setTimeout>>();
+  const [autosaveRetry, setAutosaveRetry] = useState(0);
+  /** Edits made since the last write that reached the database. */
+  const unsavedRef = useRef(false);
   useEffect(() => {
     if (!sermon || !activeSermonId || !user) return;
+    let live = true;
+    unsavedRef.current = true;
     if (dbAutosaveRef.current) clearTimeout(dbAutosaveRef.current);
     dbAutosaveRef.current = setTimeout(() => {
       const persisted = buildPersistedSermonContent();
@@ -390,12 +395,19 @@ export default function SermonBuilder() {
         // it sidesteps the stale PostgREST cache on the dedicated column.
         content: persisted as GeneratedSermon,
       })
-        .then(() => { setSaveError(false); setLastSaved(new Date()); })
-        .catch((e) => { setSaveError(true); console.error("[autosave] failed:", e); });
+        .then(() => { if (live) unsavedRef.current = false; setSaveError(false); setLastSaved(new Date()); })
+        .catch((e) => {
+          setSaveError(true);
+          console.error("[autosave] failed:", e);
+          // Keep trying: without this, a dropped connection left the last edits unsaved
+          // until the next keystroke. A new edit cancels this and starts its own save.
+          // A message removed from My Sermons has nothing left to save to.
+          if (live && !/affected 0 rows/.test(e?.message ?? "")) dbAutosaveRef.current = setTimeout(() => setAutosaveRetry((n) => n + 1), 5000);
+        });
     }, 2500);
-    return () => { if (dbAutosaveRef.current) clearTimeout(dbAutosaveRef.current); };
+    return () => { live = false; if (dbAutosaveRef.current) clearTimeout(dbAutosaveRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftTitle, draftSections, anchorStatement, activeSermonId, activeStyle, user]);
+  }, [draftTitle, draftSections, anchorStatement, activeSermonId, activeStyle, user, autosaveRetry]);
 
   // ── Per-sermon preaching style storage (TEMPORARY routing) ──────────────────
   // The dedicated `sermons.preaching_style` column exists in Postgres but
@@ -561,24 +573,7 @@ export default function SermonBuilder() {
                 suggested_message_directions: payload.suggested_message_directions,
               },
             });
-
-            // Auto-save once after generation populates
-            if (!autoSavedFromStudy) {
-              setAutoSavedFromStudy(true);
-              try {
-                const result = await saveSermon.mutateAsync({
-                  title: payload.title || "Message from Study",
-                  topic: payload.title || "",
-                  scripture: scriptureRefs,
-                  // Style stored inside content (JSONB), not the cache-blocked column.
-                  content: { ...((sermon || {}) as any), preaching_style: style } as GeneratedSermon,
-                  useVoice: true,
-                });
-                console.log("[DIAG] setActiveSermonId source=study-autosave", { to: (result as any)?.id || null });
-                setActiveSermonId((result as any)?.id || null);
-                toast.success("Message saved to My Sermons");
-              } catch {}
-            }
+            // The message is kept in My Sermons like any other build: see "Keep every message".
           } catch {}
         })(); });
       } catch {}
@@ -1072,6 +1067,76 @@ export default function SermonBuilder() {
     );
   }, []);
 
+  // ── Keep every message ──
+  // A finished message used to live only in the open page until someone pressed Save:
+  // "New message", or opening another one, threw it away with every edit. Now it goes into
+  // My Sermons as soon as it is written. One insert at a time, whoever asks for it, so
+  // Save, Preach and this can never make the same message twice.
+  const creatingRef = useRef<Promise<string> | null>(null);
+  const keepMessage = (): Promise<string> => {
+    if (activeSermonId) return Promise.resolve(activeSermonId);
+    if (creatingRef.current) return creatingRef.current;
+    // While it is still being typed in, the page holds half a message: keep the whole one.
+    const content = isTypewriting && sermon
+      ? { ...(sermon as SermonContentWithManuscript), preaching_style: activeStyle ?? null }
+      : buildPersistedSermonContent();
+    if (!content) return Promise.reject(new Error("There is no message to save yet."));
+    const run = saveSermon.mutateAsync({
+      title: draftTitle || content.title || "Untitled Message",
+      topic: sermon?.title || draftTitle,
+      scripture: sermon?.scriptureText,
+      // preaching_style is inside content, not a column field.
+      content: content as GeneratedSermon,
+      useVoice: true,
+    }).then((row) => {
+      const id = (row as { id?: string } | null)?.id;
+      if (!id) throw new Error("No sermon id returned from insert");
+      setActiveSermonId(id);
+      setSaveError(false);
+      setLastSaved(new Date());
+      return id;
+    }).finally(() => { creatingRef.current = null; });
+    creatingRef.current = run;
+    return run;
+  };
+  const keepMessageRef = useRef(keepMessage);
+  keepMessageRef.current = keepMessage;
+  const [keepRetry, setKeepRetry] = useState(0);
+  useEffect(() => {
+    if (!sermon || !user || isViewingAs || activeSermonId || isGenerating || isTypewriting) return;
+    if (!workspace.isSettled) return;
+    let live = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const t = setTimeout(() => {
+      keepMessageRef.current().catch(() => {
+        setSaveError(true);
+        if (live) again = setTimeout(() => setKeepRetry((n) => n + 1), 8000);
+      });
+    }, 1200);
+    return () => { live = false; clearTimeout(t); clearTimeout(again); };
+  }, [sermon, user, isViewingAs, activeSermonId, isGenerating, isTypewriting, workspace.isSettled, keepRetry]);
+
+  /** Everything on the page is stored before it is replaced. False: it is not, so stay. */
+  const storeBeforeLeaving = async (): Promise<boolean> => {
+    if (!sermon || !user || isViewingAs) return true;
+    skipTypewriterRef.current();
+    try {
+      if (!activeSermonId) await keepMessage();
+      else if (unsavedRef.current) {
+        const content = buildPersistedSermonContent();
+        if (content) await silentUpdateSermon.mutateAsync({ id: activeSermonId, title: draftTitle || content.title || "Untitled Message", content: content as GeneratedSermon });
+      }
+      unsavedRef.current = false;
+      return true;
+    } catch (e) {
+      // Removed from My Sermons on purpose: there is nothing to keep.
+      if (/affected 0 rows/.test((e as Error)?.message ?? "")) return true;
+      setSaveError(true);
+      toast.error("This message has not been saved yet, so it is still open. Check your connection and try again.", { id: "message-not-stored" });
+      return false;
+    }
+  };
+
   const handleSave = async () => {
     if (!user) { toast.error("Please sign in to save"); return; }
     if (!sermon) return;
@@ -1079,25 +1144,16 @@ export default function SermonBuilder() {
     if (!persistedContent) return;
     setIsSaving(true);
     try {
-      if (activeSermonId) {
+      if (activeSermonId || creatingRef.current) {
         await updateSermon.mutateAsync({
-          id: activeSermonId,
+          id: await keepMessage(),
           title: draftTitle || sermon.title || "Untitled Message",
           // preaching_style is inside content (persistedContent), not a column field.
           content: persistedContent as GeneratedSermon,
           status: currentStatus,
         });
       } else {
-        const result = await saveSermon.mutateAsync({
-          title: draftTitle || sermon.title || "Untitled Message",
-          topic: sermon.title || draftTitle,
-          scripture: sermon.scriptureText,
-          // preaching_style is inside content (persistedContent), not a column field.
-          content: persistedContent as GeneratedSermon,
-          useVoice: true,
-        });
-        console.log("[DIAG] setActiveSermonId source=handleSave", { to: (result as any)?.id || null });
-        setActiveSermonId((result as any)?.id || null);
+        await keepMessage();
       }
       setSermon(persistedContent as GeneratedSermon);
       setSaveError(false);
@@ -1111,12 +1167,17 @@ export default function SermonBuilder() {
     }
   };
 
-  const handleBack = () => {
+  const startNewMessage = async () => {
+    if (await storeBeforeLeaving()) clearBuilder();
+  };
+
+  const clearBuilder = () => {
+    unsavedRef.current = false;
     setSermon(null);
     setDraftTitle("");
     setDraftSections(initSectionsFromSermon(null));
     setAnchorStatement("");
-    console.log("[DIAG] setActiveSermonId source=handleBack(new)", { to: null });
+    console.log("[DIAG] setActiveSermonId source=clearBuilder", { to: null });
     setActiveSermonId(null);
     // Reset per-sermon style so a new message fresh-prompts via the gate instead of
     // inheriting the previous sermon's pick. A profile default, if set, still resolves
@@ -1148,7 +1209,7 @@ export default function SermonBuilder() {
       }
       mobileNav.clearIntent();
     } else if (intent === "msg-new-sermon") {
-      handleBack();
+      void startNewMessage();
       setSearchParams({});
       mobileNav.clearIntent();
     } else if (intent === "msg-tab:assistant" || intent === "msg-tab:outline" || intent === "msg-tab:manuscript" || intent === "msg-tab:more") {
@@ -1182,7 +1243,10 @@ export default function SermonBuilder() {
     return () => document.removeEventListener("keydown", onKey);
   }, [layer, isMobile]);
 
-  const handleLoadSermon = (row: SermonRow) => {
+  const handleLoadSermon = async (row: SermonRow) => {
+    // Already open here, perhaps with edits newer than the list's copy: just return to it.
+    if (sermon && row.id === activeSermonId) { setLayer(null); setSearchParams({}); return; }
+    if (!(await storeBeforeLeaving())) return;
     const content = row.content as SermonContentWithManuscript;
     const savedManuscript = content?.manuscript;
     setSermon(content as GeneratedSermon);
@@ -1217,25 +1281,11 @@ export default function SermonBuilder() {
     // its edits are lost on reload while the header still says "Saved".
     // Create the row first (reusing the Builder's own insert path), adopt
     // the new id, and only then navigate — so every Preach save persists.
-    let sermonIdForPreach = activeSermonId;
-    if (!sermonIdForPreach) {
+    if (!activeSermonId) {
       if (!user) { toast.error("Please sign in to open the Preach editor"); return; }
       if (!sermon) return;
-      const persistedContent = buildPersistedSermonContent();
-      if (!persistedContent) return;
       try {
-        const result = await saveSermon.mutateAsync({
-          title: draftTitle || sermon.title || "Untitled Message",
-          topic: sermon.title || draftTitle,
-          scripture: sermon.scriptureText,
-          content: persistedContent as GeneratedSermon,
-          useVoice: true,
-        });
-        sermonIdForPreach = (result as any)?.id || null;
-        if (!sermonIdForPreach) throw new Error("No sermon id returned from insert");
-        console.log("[DIAG] setActiveSermonId source=preach-preopen-save", { to: sermonIdForPreach });
-        setActiveSermonId(sermonIdForPreach);
-        setSermon(persistedContent as GeneratedSermon);
+        await keepMessage();
       } catch (e) {
         // Do NOT open the editor in a broken (id-less) state — surface it.
         console.error("[Preach] pre-open save failed:", e);
@@ -1276,14 +1326,15 @@ export default function SermonBuilder() {
 
   const handleDeleteMessage = async () => {
     setLayer(null);
+    dismissSermonJob(sermon?.jobId);
     if (!activeSermonId) {
-      handleBack();
+      clearBuilder();
       return;
     }
     try {
       await deleteSermon.mutateAsync(activeSermonId);
       toast.success("Message deleted");
-      handleBack();
+      clearBuilder();
     } catch {
       toast.error("Failed to delete");
     }
@@ -1449,7 +1500,7 @@ export default function SermonBuilder() {
         onRead={isMobile ? () => setMobilePreachOpen(true) : () => setShowPreaching(true)}
         onShare={handleShare}
         onGuide={() => navigate("/sermons/getting-started")}
-        onNew={handleBack}
+        onNew={() => void startNewMessage()}
         onDelete={() => setLayer("delete")}
         mode={workspaceMode === "outline" ? "outline" : "manuscript"}
         onMode={isMobile ? setWorkspaceMode : undefined}
@@ -1494,7 +1545,7 @@ export default function SermonBuilder() {
           isGenerating={isGenerating}
           sermons={sermons}
           onLoadSermon={handleLoadSermon}
-          onBack={handleBack}
+          onBack={() => void startNewMessage()}
           onGenerate={handleMobileGenerate}
           initialScripture={initialScripture ?? ""}
           limitHit={limitHit}
@@ -1569,8 +1620,8 @@ export default function SermonBuilder() {
       {/* The bar. Kept on one row at desk widths; where the assistant is a sheet it wraps and gains an Assistant button. */}
       {phase === "work" && (
         <div key="bar" className="mx-bbar">
-          <button type="button" className="mx-icon-btn mx-phoneonly" onClick={handleBack} aria-label="Back to start"><ArrowLeft strokeWidth={2} /></button>
-          <button type="button" className="mx-btn mx-sm mx-deskonly mos-builder-new" onClick={handleBack} title="New message" aria-label="New message"><Plus strokeWidth={2} /><span>New message</span></button>
+          <button type="button" className="mx-icon-btn mx-phoneonly" onClick={() => void startNewMessage()} aria-label="Back to start"><ArrowLeft strokeWidth={2} /></button>
+          <button type="button" className="mx-btn mx-sm mx-deskonly mos-builder-new" onClick={() => void startNewMessage()} title="New message" aria-label="New message"><Plus strokeWidth={2} /><span>New message</span></button>
           {stylePicker("pick")}
           {complexityPicker("pick")}
           {depthPicker("pick")}

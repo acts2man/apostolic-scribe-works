@@ -1,3 +1,4 @@
+import LoadFailed from "@/components/LoadFailed";
 import { useMemo, useState } from "react";
 import { Loader2, Mic, FileText, Upload, ExternalLink, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
@@ -59,8 +60,8 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default function MyAccount() {
   const { user, signOut, isViewingAs } = useAuth();
-  const { profile, uploadAvatar, updateProfile } = useProfile();
-  const { data, isLoading } = useMyAccount();
+  const { profile, uploadAvatar, updateProfile, error: profileError } = useProfile();
+  const { data, isLoading, error: accountError, refetch: refetchAccount } = useMyAccount();
   const { data: billing, isLoading: billingLoading, error: billingError } = useBillingInfo();
 
   const [uploading, setUploading] = useState(false);
@@ -119,7 +120,7 @@ export default function MyAccount() {
 
   // Credit usage: what the credits went to, from the member's own ledger. A refunded spend
   // (a failed job) is not counted, because those credits came back.
-  const { data: ledger } = useCreditUsage();
+  const { data: ledger, error: ledgerError, refetch: refetchLedger } = useCreditUsage();
   const [range, setRange] = useState<7 | 30 | 0>(30);
   const usage = useMemo(() => {
     const since = range ? Date.now() - range * 86400000 : 0;
@@ -160,6 +161,8 @@ export default function MyAccount() {
     if (displayName === null && title === undefined) return;
     const fullName = (displayName ?? profile?.display_name ?? "").trim();
     if (!fullName) { toast.error("Please enter your full name."); return; }
+    // Saving over a profile that was never read would clear the title it holds.
+    if (profileError && !profile) { toast.error("Your profile could not be loaded. Please refresh and try again."); return; }
     setSavingName(true);
     try {
       await updateProfile.mutateAsync({
@@ -183,9 +186,12 @@ export default function MyAccount() {
       </div>
     );
 
-  const planName = PLAN_LABELS[plan] ?? plan;
+  const planKnown = livePlan !== null || !!sub;
+  const planName = planKnown ? PLAN_LABELS[plan] ?? plan : "—";
   const victoryOn = !!(credits?.victory_addon ?? liveSub.victoryAddon ?? (sub as any)?.victory_addon);
   const planPrice = planMonthly(plan, victoryOn) > 0 ? `${usd(planMonthly(plan, victoryOn))} / month${victoryOn ? ", with Walk in Victory" : ""}` : "Free";
+  // A dash, not a zero, when the counts could not be read.
+  const count = (k: "sermons" | "studies" | "kb" | "jobs") => (data ? num(data.counts[k]) : "—");
   const shownName = profile?.display_name || "Minister";
 
   return (
@@ -225,6 +231,8 @@ export default function MyAccount() {
             </div>
           )}
 
+          {accountError && <LoadFailed what="some of your account" error={accountError} variant="inline" onRetry={() => void refetchAccount()} />}
+
           <div className="mx-etabs" role="group" aria-label="My account">
             {TABS.map(([k, label]) => (
               <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>
@@ -248,7 +256,9 @@ export default function MyAccount() {
                     ))}
                   </div>
                 </div>
-                {usage.runs === 0 ? (
+                {ledgerError ? (
+                  <LoadFailed what="your credit history" error={ledgerError} variant="inline" onRetry={() => void refetchLedger()} />
+                ) : usage.runs === 0 ? (
                   <p className="mos-pages-acct-text">
                     {credits?.exempt ? "Your owner account is not charged credits."
                       : credits?.unlimited ? "Your account has no credit limit."
@@ -286,7 +296,7 @@ export default function MyAccount() {
                         <li key={c.feature}><span>{c.label}</span><b>{num(c.credits)} {c.credits === 1 ? "credit" : "credits"}</b></li>
                       ))}
                     </ul>
-                    <p className="mx-hint">Looking up verses, reading, and your notes never cost credits. A credit is about five cents of the work behind it.</p>
+                    <p className="mx-hint">Looking up verses, reading, and your notes never cost credits. A credit covers about half a cent of the work behind it.</p>
                   </div>
                 );
               })()}
@@ -319,10 +329,10 @@ export default function MyAccount() {
               <div className="mx-stcard">
                 <h3><FileText /> What you have built</h3>
                 <div className="mos-pages-acct-rows">
-                  <Row label="Sermons" value={num(data?.counts.sermons ?? 0)} />
-                  <Row label="Studies" value={num(data?.counts.studies ?? 0)} />
-                  <Row label="Knowledge base entries" value={num(data?.counts.kb ?? 0)} />
-                  <Row label="Total generations run" value={num(data?.counts.jobs ?? 0)} />
+                  <Row label="Sermons" value={count("sermons")} />
+                  <Row label="Studies" value={count("studies")} />
+                  <Row label="Knowledge base entries" value={count("kb")} />
+                  <Row label="Total generations run" value={count("jobs")} />
                 </div>
               </div>
 

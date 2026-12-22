@@ -238,12 +238,33 @@ export function useJobRunner() {
     }, JOB_POLL_MS);
   };
 
+  /** Why the last submitJob returned null, in the server's words when it gave any. */
+  const submitErrorRef = useRef<string | null>(null);
+
+  /**
+   * Pick up a job started earlier (the page was left or reloaded while it ran). The
+   * sections are read before the state is set, so a finished job opens whole.
+   */
+  const attachJob = async (jobId: string, userId: string): Promise<boolean> => {
+    const [{ data: job }, { data: rows }] = await Promise.all([
+      supabase.from("ai_jobs").select("id, status, error_message").eq("id", jobId).eq("user_id", userId).maybeSingle(),
+      supabase.from("ai_job_sections").select("section_name, status, content, error_message").eq("job_id", jobId),
+    ]);
+    if (!job || !rows) return false;
+    const sections: Record<string, JobSection> = {};
+    for (const r of rows) sections[r.section_name as string] = r as unknown as JobSection;
+    setJobState({ job_id: jobId, status: job.status as JobState["status"], sections, error: job.error_message ?? null });
+    if (job.status === "pending" || job.status === "processing") subscribeToJob(jobId);
+    return true;
+  };
+
   const submitJob = async (
     jobType: string,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     inputPayload: any,
   ): Promise<string | null> => {
     try {
+      submitErrorRef.current = null;
       setJobState({
         job_id: null,
         status: "pending",
@@ -316,6 +337,7 @@ export function useJobRunner() {
       return jobId;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      submitErrorRef.current = message;
       setJobState((prev) => ({
         ...prev,
         status: "failed",
@@ -356,5 +378,5 @@ export function useJobRunner() {
     await backfillSections(jobState.job_id);
   };
 
-  return { jobState, submitJob, resetJob, refreshSections };
+  return { jobState, submitJob, attachJob, submitErrorRef, resetJob, refreshSections };
 }

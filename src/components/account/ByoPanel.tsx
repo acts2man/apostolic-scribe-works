@@ -62,7 +62,7 @@ export function ByoPanel() {
 
       <div className="mx-stcard">
         <h3>What you save, roughly</h3>
-        <p className="mx-hint">A credit is about 3.5 cents of the work behind it. These are rough monthly figures, not exact, and leave out Walk in Victory because it costs the same either way.</p>
+        <p className="mx-hint">A credit is about a third of a cent of the work behind it. These are rough monthly figures, not exact, and leave out Walk in Victory because it costs the same either way.</p>
         <ul className="mos-pages-acct-recent">
           {rows.map((r) => (
             <li key={r.credits}>

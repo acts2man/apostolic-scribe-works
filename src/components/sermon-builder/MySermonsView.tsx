@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, LogIn, PenLine, Plus, Search, Trash2, Undo2 } from "lucide-react";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
+import { dismissSermonJob } from "@/hooks/useSermonGeneration";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { displayError } from "@/lib/edgeFunctionError";
@@ -184,7 +185,10 @@ export default function MySermonsView({ onLoadSermon }: MySermonsViewProps) {
         open={!!pendingDelete}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
-          if (pendingDelete) deleteSermon.mutate(pendingDelete.id);
+          if (pendingDelete) {
+            deleteSermon.mutate(pendingDelete.id);
+            dismissSermonJob((pendingDelete.content as { jobId?: string } | null)?.jobId);
+          }
           setPendingDelete(null);
         }}
         eyebrow="Delete message"

@@ -76,6 +76,8 @@ export function useVoiceTraining() {
       supabase.from("correction_memory").select("*", head)
         .eq("user_id", uid).eq("active", true).neq("correction_type", "conversational"),
     ]);
+    // "0 of 10 messages teaching your voice" must never be said because a read failed.
+    if ([messages, phrases, prefs, corrections].some((r) => r.error)) return;
     setCounts({
       messages: messages.count ?? 0,
       phrases: phrases.count ?? 0,
