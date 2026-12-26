@@ -3,8 +3,11 @@
 // PROHIBITED_PATTERNS is the one list of phrases that may never be shown (study-engine reads it too).
 // enforceDoctrine() reads every line of a piece of work, repairs what is wrong, and reads it again.
 // Work that still fails is refused: the caller throws, and the member's credits go back.
+// (checkDoctrine in doctrine-check.ts, used by sermons and studies, repairs what it can and keeps the text.
+// Papers handed to a class are held to the stricter rule. What counts as a violation is one list, there.)
 
 import { DOCTRINAL_ENGINE } from "./doctrinal-voice.ts";
+import { PROHIBITED_RULES } from "./doctrine-check.ts";
 
 export const PROHIBITED_PATTERNS: RegExp[] = [
   /\bpersons?\s+of\s+the\s+(godhead|trinity)\b/i,
@@ -62,10 +65,13 @@ const CHECK_SYSTEM = `You check Bible class material for doctrine before anyone 
 
 ${DOCTRINAL_ENGINE}
 
+${PROHIBITED_RULES}
+
 ALSO A VIOLATION
 - Salvation taught as belief, or a prayer, alone; or repentance, baptism in the name of Jesus Christ, or the gift of the Holy Ghost taught as unnecessary, symbolic only, or optional.
 - Naming, labelling or contrasting a denomination, movement or theological tradition.
-Two wills in the one Lord ("not my will, but thine") is right and is not a violation. Saying "the Father", "the Son of God" or "the Holy Ghost" as scripture does is not a violation. Not mentioning a doctrine is not a violation.
+NOT A VIOLATION
+Quoted scripture is never a violation: leave the words of a verse alone. Saying "the Father", "the Son of God" or "the Holy Ghost" as scripture does is not a violation. Not mentioning a doctrine is not a violation.
 
 The material comes as numbered lines. Reply with JSON only:
 - Nothing wrong: {"ok": true}

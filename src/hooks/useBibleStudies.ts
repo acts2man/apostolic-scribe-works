@@ -104,7 +104,7 @@ export function useBibleStudyActions(id: string | undefined) {
   });
   const addLesson = useMutation({
     mutationFn: async (position: number) => {
-      must(await table("bible_study_lessons").insert({ study_id: id, user_id: user!.id, position }).select("id"));
+      must(await table("bible_study_lessons").insert({ study_id: id, user_id: user!.id, position, title: "", scripture: "", main_point: "", status: "planned", content: null }).select("id"));
       must(await table("bible_studies").update({ weeks: position }).eq("id", id).eq("user_id", user!.id).select("id"));
       await refresh();
     },

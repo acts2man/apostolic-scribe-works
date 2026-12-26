@@ -10,13 +10,8 @@
  * the caller supplies the model call.
  */
 
-// Never rewrites the whole text. Clean → {ok:true}. Violations → a list of targeted
-// single-sentence interventions applied by exact string replacement. Carries every doctrine
-// rule, including the dyothelitism allowance and the subject-noun rule.
-export const VERIFY_SYSTEM =
-  `You are a Oneness/Apostolic Pentecostal doctrinal integrity VERIFIER. You do NOT rewrite, tighten, reformat, or "improve" the sermon. You scan it for doctrinal violations only. When you find one, you repair ONLY the single offending sentence and leave everything else exactly as written.
-
-PROHIBITED LANGUAGE — a violation is any of:
+/** What counts as a violation. The Study Builder's stricter check (doctrine-gate.ts) reads the same list. */
+export const PROHIBITED_RULES = `PROHIBITED LANGUAGE — a violation is any of:
 - "Trinity" / "triune" / "triunity"
 - "three persons" / "three divine persons"
 - "God the Son" as a being distinct from Jesus
@@ -27,7 +22,15 @@ PROHIBITED LANGUAGE — a violation is any of:
 - John 1:1 interpreted as two Gods or two persons face-to-face
 - "hypostatic union" / "two natures in one person" — Chalcedonian two-natures terminology
 - "the divine nature" and "the human nature" as separate subjects with separate experience, knowledge, or speech (Christ divided into two selves; two distinct WILLS — "not my will, but thine" — is legitimate dyothelitism and is NOT a violation)
-- "the Son" as the grammatical SUBJECT of an act of submission — submitting, yielding, praying in Gethsemane, or otherwise subordinating a human will (e.g. "the Son yielded His human will" / "the Son submitted to the Father"). The two-wills idea is permitted; only the grammatical subject is wrong, because "the Son" as the one submitting implies two distinct persons acting on each other. The subject must be "the flesh," "His humanity," "the human will," or equivalent — never "the Son."
+- "the Son" as the grammatical SUBJECT of an act of submission — submitting, yielding, praying in Gethsemane, or otherwise subordinating a human will (e.g. "the Son yielded His human will" / "the Son submitted to the Father"). The two-wills idea is permitted; only the grammatical subject is wrong, because "the Son" as the one submitting implies two distinct persons acting on each other. The subject must be "the flesh," "His humanity," "the human will," or equivalent — never "the Son."`;
+
+// Never rewrites the whole text. Clean → {ok:true}. Violations → a list of targeted
+// single-sentence interventions applied by exact string replacement. Carries every doctrine
+// rule, including the dyothelitism allowance and the subject-noun rule.
+export const VERIFY_SYSTEM =
+  `You are a Oneness/Apostolic Pentecostal doctrinal integrity VERIFIER. You do NOT rewrite, tighten, reformat, or "improve" the sermon. You scan it for doctrinal violations only. When you find one, you repair ONLY the single offending sentence and leave everything else exactly as written.
+
+${PROHIBITED_RULES}
 
 INSTRUCTIONS:
 - If the manuscript contains NO prohibited language, return exactly: {"ok": true}
