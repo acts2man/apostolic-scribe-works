@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
+import { applyInterventions, type Intervention, VERIFY_SYSTEM } from "../_shared/doctrine-check.ts";
 import { missingSectionLabels, incompleteManuscriptMessage } from "../_shared/manuscript-sections.ts";
 // A user calling this directly pays like a sermon job; job-worker calls with the
 // service key (the job was charged when it was created) and is not charged here.
@@ -261,77 +262,8 @@ function buildBriefText(b: Brief): string {
     `\n\nWrite the full manuscript now, in this preacher's voice.`;
 }
 
-// ─── CALL B — VERIFY-ONLY DOCTRINE (Change 1 Call B + Amendment A) ────────────
-// Never rewrites the whole manuscript. Clean → {ok:true}. Violations → a list of
-// targeted single-sentence interventions applied by exact string replacement.
-// Carries every doctrine rule, including the dyothelitism allowance and the PR 4
-// subject-noun rule.
-
-const VERIFY_SYSTEM =
-  `You are a Oneness/Apostolic Pentecostal doctrinal integrity VERIFIER. You do NOT rewrite, tighten, reformat, or "improve" the sermon. You scan it for doctrinal violations only. When you find one, you repair ONLY the single offending sentence and leave everything else exactly as written.
-
-PROHIBITED LANGUAGE — a violation is any of:
-- "Trinity" / "triune" / "triunity"
-- "three persons" / "three divine persons"
-- "God the Son" as a being distinct from Jesus
-- "second person of the Trinity" / "third person of the Trinity"
-- "within the Trinity" / "communion within the Trinity"
-- Father, Son, Holy Ghost framed as three separate beings or persons
-- Baptism in the titles Father/Son/Holy Spirit presented as valid or equivalent to Jesus Name baptism
-- John 1:1 interpreted as two Gods or two persons face-to-face
-- "hypostatic union" / "two natures in one person" — Chalcedonian two-natures terminology
-- "the divine nature" and "the human nature" as separate subjects with separate experience, knowledge, or speech (Christ divided into two selves; two distinct WILLS — "not my will, but thine" — is legitimate dyothelitism and is NOT a violation)
-- "the Son" as the grammatical SUBJECT of an act of submission — submitting, yielding, praying in Gethsemane, or otherwise subordinating a human will (e.g. "the Son yielded His human will" / "the Son submitted to the Father"). The two-wills idea is permitted; only the grammatical subject is wrong, because "the Son" as the one submitting implies two distinct persons acting on each other. The subject must be "the flesh," "His humanity," "the human will," or equivalent — never "the Son."
-
-INSTRUCTIONS:
-- If the manuscript contains NO prohibited language, return exactly: {"ok": true}
-- If it contains one or more violations, return:
-  {"ok": false, "interventions": [ { "original_sentence": "<the exact offending sentence copied VERBATIM from the manuscript, character for character>", "replacement": "<the corrected sentence, in the same voice>", "violation_type": "<short label>", "reason": "<one sentence on why it violated>" } ]}
-- "original_sentence" MUST be copied verbatim from the manuscript so it can be found and replaced exactly. Do not paraphrase it, do not trim it, do not merge sentences. Include only the one offending sentence.
-- Change ONLY what doctrine requires. Do not touch, rephrase, or "improve" anything that is not a violation. Preserve the preacher's wording and rhythm in your replacement — fix the theology, keep the voice.
-- Return ONLY valid JSON. No markdown fences, no commentary.`;
-
-interface Intervention {
-  original_sentence?: string;
-  replacement?: string;
-  violation_type?: string;
-  reason?: string;
-}
-
-function applyInterventions(
-  manuscript: string,
-  interventions: Intervention[],
-): { text: string; applied: Intervention[]; failed: Array<Intervention & { match: string }> } {
-  let text = manuscript;
-  const applied: Intervention[] = [];
-  const failed: Array<Intervention & { match: string }> = [];
-  for (const iv of interventions) {
-    const orig = typeof iv?.original_sentence === "string" ? iv.original_sentence : "";
-    const repl = typeof iv?.replacement === "string" ? iv.replacement : "";
-    if (!orig || typeof iv?.replacement !== "string") {
-      failed.push({ ...iv, match: "malformed" });
-      console.warn(
-        `[generate-direct] Call B intervention MALFORMED (skipped) [${iv?.violation_type ?? "?"}]: ${iv?.reason ?? ""}`,
-      );
-      continue;
-    }
-    if (text.includes(orig)) {
-      // First occurrence only; never a whole-manuscript rewrite. Function form so
-      // any "$" in the replacement is treated literally, not as a $-pattern.
-      text = text.replace(orig, () => repl);
-      applied.push(iv);
-      console.log(
-        `[generate-direct] Call B applied [${iv.violation_type ?? "?"}]: ${iv.reason ?? ""}`,
-      );
-    } else {
-      failed.push({ ...iv, match: "not_found" });
-      console.warn(
-        `[generate-direct] Call B intervention FAILED to match — original sentence not found verbatim; SKIPPED (no rewrite) [${iv.violation_type ?? "?"}]: ${iv.reason ?? ""}`,
-      );
-    }
-  }
-  return { text, applied, failed };
-}
+// CALL B — VERIFY-ONLY DOCTRINE lives in _shared/doctrine-check.ts, shared with the
+// Study Engine, so sermons and studies are held to one set of rules.
 
 // ─── HANDLER ──────────────────────────────────────────────────────────────────
 
@@ -630,7 +562,7 @@ serve(withCredits(corsHeaders, (b) => ({ feature: "sermon", units: sermonCredits
       if (parsed.ok === true || !parsed.interventions?.length) {
         console.log(`[generate-direct] Call B: clean verdict — 0 interventions, manuscript returned verbatim`);
       } else {
-        const res = applyInterventions(manuscript, parsed.interventions);
+        const res = applyInterventions(manuscript, parsed.interventions, "[generate-direct] Call B");
         manuscript = res.text;
         interventionsApplied = res.applied.length;
         interventionsFailed = res.failed.length;
