@@ -405,6 +405,19 @@ page showed nothing until all five tabs finished (~78 s). Now:
   that sidebar's edge; the rail's own toggle does the job otherwise).
 - Who it is for: the Study Engine is in the Believer plan (`data/plans.ts`); the Message Builder is Minister.
 
+**Study Builder (2026-12-26, owner-approved).** `/study-builder` "Create your own Bible study" (Believer and Minister, area `study`).
+- Flow: setup page (`StudyBuilder.tsx`) → `study-builder` edge function writes the outline (`study_outline`, 20 credits) → the member
+  approves it (`StudyBuilderStudy.tsx`) → one `study_lesson` job per week (25 credits each, so a failed week refunds itself).
+- Tables `bible_studies` and `bible_study_lessons` (`content` = the lesson, `previous` = the version before a rewrite). Dispatch claims
+  a week atomically (`planned/ready/failed` → `writing`); the trigger `release_failed_study_lesson` frees it when its job fails.
+- One lesson makes both papers. A word marked `[[like this]]` is the answer in the teacher's guide and the blank in the handout; the
+  papers must never be stored apart. Pure rules shared by app and server: `_shared/study-lesson.ts` (app: `lib/studyLesson.ts`).
+- Server order (`_shared/study-writer.ts`): write → `enforceDoctrine` (`_shared/doctrine-gate.ts`; unlike `checkDoctrine` it REFUSES
+  work it cannot clear, and the credits go back) → `settleScripture` (every quoted verse is the stored KJV; a reference that does not
+  exist is dropped). Output carries no denominational label.
+- PDFs are drawn in the browser by `lib/studyPaper.ts` (jsPDF, fonts in `src/assets/fonts`), handouts never over two pages, with
+  "Made with MinistryOS" at the foot (owner). Word download is planned for a second release.
+
 **Tutorial videos (2026-12-14).** `scripts/tutorials/` makes narrated walkthrough videos of the app (not part of
 the live app). Steps are scripted per tutorial (`guided.cjs` = Study Engine · Guided Study); `voice.cjs` makes the
 narration with Cartesia's voice "Parker" (`30894953-bcce-41fe-892c-15ce19c843ff`, model `sonic-latest`; the key is a

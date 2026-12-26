@@ -24,6 +24,8 @@ const BibleReader = lazyPage(() => import("./pages/BibleReader"), WARM);
 const SermonBuilder = lazyPage(() => import("./pages/SermonBuilder"));
 const StudyTools = lazyPage(() => import("./pages/StudyTools"), WARM);
 const StudyEngine = lazyPage(() => import("./pages/StudyEngine"), WARM);
+const StudyBuilder = lazyPage(() => import("./pages/StudyBuilder"));
+const StudyBuilderStudy = lazyPage(() => import("./pages/StudyBuilderStudy"));
 const KnowledgeBase = lazyPage(() => import("./pages/KnowledgeBase"));
 const ApostolicLibrary = lazyPage(() => import("./pages/ApostolicLibrary"));
 const TopicsIdeas = lazyPage(() => import("./pages/TopicsIdeas"));
@@ -109,7 +111,7 @@ const DemoBanner = lazyPage(() => import("./demo/DemoBanner"));
 const DEMO_START: Record<string, string> = {
   overview: "/dashboard", bible: "/bible", study: "/study-engine", sermons: "/sermons?view=drafts", builder: "/message-builder",
   knowledge: "/knowledge", voice: "/voice-profile", notes: "/notes", victory: "/victory", wall: "/victory/wall",
-  progress: "/victory/progress", account: "/account", help: "/help",
+  "study-builder": "/study-builder", progress: "/victory/progress", account: "/account", help: "/help",
 };
 // A query after the name is kept (e.g. #bible?ref=John%2015:4 opens that verse in the Reader).
 const demoStart = () => {
@@ -172,6 +174,8 @@ const App = () => {
               <Route path="/study" element={<StudyTools />} />
               <Route path="/study/getting-started" element={<StudyGettingStarted />} />
               <Route path="/study-engine" element={<StudyEngine />} />
+              <Route path="/study-builder" element={<StudyBuilder />} />
+              <Route path="/study-builder/:id" element={<StudyBuilderStudy />} />
               <Route path="/knowledge" element={<KnowledgeBase />} />
               {/* Voice Profile was folded into the Knowledge Base on 2026-12-12.
                   My Library IS the voice training, and the confidence report is a
