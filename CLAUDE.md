@@ -383,6 +383,10 @@ page showed nothing until all five tabs finished (~78 s). Now:
   prefixes it to the prior-analysis prompt and every tab (20 s cap), and runs `correctQuotedVerses` on the
   `cross_references` and `topical_chains` HTML, replacing each quoted verse (ranges ≤6 verses) with the
   stored KJV. System prompts and doctrinal guardrails are unchanged. It adds input tokens to every study.
+- Second doctrine check (2026-12-26, owner): `job-worker` runs `checkDoctrine` (`_shared/doctrine-check.ts`) on the prior
+  analysis and all five tabs before each is saved, then `correctQuotedVerses`. It is the sermon check: `generate-direct`
+  reads the same `VERIFY_SYSTEM`. Quoted scripture is never altered; a warning against an error stays a warning. Anything
+  new that writes teaching (not a sermon) calls `checkDoctrine` too. Test: `src/test/doctrineCheck.test.ts`.
 - New modes: `word_journey` ("Follow a word", up to 110 concordance lines) and `type_shadow` ("Type &
   shadow") go through the job like the others. `guided` ("Guided study") does not start a job:
   `GuidedStudy.tsx` shows the passage and eight Observe / Interpret / Apply questions, and each answer is

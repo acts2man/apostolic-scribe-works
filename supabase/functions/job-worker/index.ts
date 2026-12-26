@@ -10,6 +10,7 @@ import {
 } from "../_shared/doctrinal-voice.ts";
 import { resolveScaffold, parsePass1, PASS3_SYSTEM, parsePass3 } from "../_shared/preaching-styles.ts";
 import { missingSectionLabels, incompleteManuscriptMessage } from "../_shared/manuscript-sections.ts";
+import { checkDoctrine } from "../_shared/doctrine-check.ts";
 import { groundStudy, correctQuotedVerses } from "../_shared/scripture-grounding.ts";
 import { writeLesson } from "../_shared/study-writer.ts";
 import type { PlannedWeek, StudySetup } from "../_shared/study-lesson.ts";
@@ -425,6 +426,15 @@ Additional rules for study output:
   }
   const groundingPrefix = grounding ? `${grounding}\n\n` : "";
 
+  // The second doctrine check, the one sermons get: everything written is read again by a
+  // separate call, and offending sentences are repaired, BEFORE it is saved or shown.
+  const secondCheck = async <T>(section: string, value: T): Promise<T> =>
+    (await checkDoctrine(value, {
+      call: (system, user) =>
+        callClaude(system, user, MODEL_FAST, 6000, FAST_EFFORT, { userId, jobId, label: `${section}_doctrine` }),
+      log: `[job-worker] study job ${jobId}: ${section}`,
+    })).value;
+
   // STEP 1 — Update section to processing
   await updateSection(supabase, jobId, userId, "prior_analysis", "processing");
 
@@ -474,6 +484,8 @@ Return JSON with these exact fields:
       if (!match) throw new Error("prior analysis did not return a JSON object");
       priorAnalysis = JSON.parse(match[0]);
     }
+    // Checked here, not later: every section below is written from this.
+    priorAnalysis = await secondCheck("prior_analysis", priorAnalysis);
 
     await updateSection(
       supabase,
@@ -611,12 +623,12 @@ This is for an Apostolic minister studying scripture.`;
         if (isHtml) {
           // These tabs return HTML directly.
           const clean = result;
-          content = { html: clean };
+          content = await secondCheck(tab.section, { html: clean });
           // Quotations are never left to memory: each verse the tab quotes is
           // replaced with the exact KJV text from the database.
           if (tab.section === "cross_references" || tab.section === "topical_chains") {
             try {
-              const corrected = await correctQuotedVerses(supabase, clean);
+              const corrected = await correctQuotedVerses(supabase, content.html);
               content = { html: corrected.html };
             } catch (e) {
               console.warn(`[job-worker] study job ${jobId}: quote check skipped — ${e instanceof Error ? e.message : String(e)}`);
@@ -642,6 +654,7 @@ This is for an Apostolic minister studying scripture.`;
               content = { text: result };
             }
           }
+          content = await secondCheck(tab.section, content);
         }
 
         await updateSection(
