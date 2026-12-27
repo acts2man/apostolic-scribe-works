@@ -17,8 +17,10 @@ const BOLD = 1, HIGHLIGHT = 2, ITALIC = 4;
 const FLAG: Record<MarkKind, number> = { b: BOLD, h: BOLD | HIGHLIGHT, i: ITALIC };
 const TAG_FLAG: Record<string, number> = { STRONG: BOLD, B: BOLD, MARK: HIGHLIGHT, EM: ITALIC, I: ITALIC };
 const BLOCKS = new Set(["P", "DIV", "H1", "H2", "H3", "H4", "H5", "H6", "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "HR", "TABLE", "TR", "TD", "TH"]);
-/** His highlight is rare. More than one word in this many, and the extra ones become bold only. */
-const WORDS_PER_HIGHLIGHT = 70;
+/** His highlight is rare: about 4 words in 100. Past this share of the words so far, a highlight becomes bold only. */
+const HIGHLIGHT_SHARE = 0.045;
+/** Room for the first one, near the top of a section. */
+const HIGHLIGHT_START = 8;
 
 interface Line { nodes: Text[]; text: string; heading: boolean }
 
@@ -66,12 +68,15 @@ function rewrite(html: string, want: (line: Line, has: number[]) => number[]): s
   if (!html.trim()) return html;
   const root = parse(html);
   const before = root.textContent;
-  const lines = linesOf(root);
+  let lines = linesOf(root);
   const next = lines.map((l) => {
     const has = flagsOf(l, root);
     return l.heading ? has : want(l, has);
   });
   root.querySelectorAll("strong, b, mark, em, i").forEach((el) => el.replaceWith(...Array.from(el.childNodes)));
+  // Unwrapping leaves text in pieces; join them, so one run of words gets one mark.
+  root.normalize();
+  lines = linesOf(root);
   lines.forEach((line, li) => {
     let at = 0;
     for (const node of line.nodes) {
@@ -138,8 +143,10 @@ function locate(line: string, phrase: string, from: number): number {
 function flagsFromMarks(sent: string[], marks: EmphasisMark[]): ByLine {
   const flags = sent.map((t) => new Array<number>(t.length).fill(0));
   const next: Record<string, number> = {};
-  const words = sent.reduce((n, t) => n + t.split(/\s+/).filter(Boolean).length, 0);
-  let highlightsLeft = Math.max(1, Math.ceil(words / WORDS_PER_HIGHLIGHT));
+  const count = (t: string) => t.split(/\s+/).filter(Boolean).length;
+  let soFar = 0;
+  const wordsThrough = sent.map((t) => (soFar += count(t)));
+  let highlightedWords = 0;
   const highlighted = new Set<number>();
   for (const m of marks) {
     const line = sent[m.line];
@@ -158,8 +165,9 @@ function flagsFromMarks(sent: string[], marks: EmphasisMark[]): ByLine {
     }
     let flag = FLAG[m.kind];
     if (m.kind === "h") {
-      if (highlightsLeft < 1 || highlighted.has(m.line)) flag = BOLD;
-      else { highlightsLeft--; highlighted.add(m.line); }
+      const after = highlightedWords + count(line.slice(a, z));
+      if (highlighted.has(m.line) || after > HIGHLIGHT_START + HIGHLIGHT_SHARE * wordsThrough[m.line]) flag = BOLD;
+      else { highlightedWords = after; highlighted.add(m.line); }
     }
     for (let i = a; i < z; i++) flags[m.line][i] |= flag;
   }

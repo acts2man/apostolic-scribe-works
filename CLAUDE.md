@@ -475,9 +475,9 @@ unrouted `SermonOutput`/`LiveVoiceCoach`, so do not claim it either; standing ru
 **My bold & highlight (owner, 2026-12-27).** A switch at the top of the Message Builder's manuscript (and per section in its
 three-dot menu) puts the preacher's OWN bold, yellow highlight and italics on the whole message. Shown only where
 `voice_profiles.emphasis_style` is filled (`{examples}`: his manuscripts as he marked them, set by SQL, never in the repo; Troy only so
-far). `apply-emphasis` (`withCredits` `sermon_style`, 0 credits, about 8 cents of Sonnet a message) returns only marks on numbered
+far). `apply-emphasis` (`withCredits` `sermon_style`, 0 credits, about 9 cents of Sonnet a message) returns only marks on numbered
 lines, never text; `src/lib/emphasis.ts` wraps words already on the page, compares the text before and after, and caps the
-highlight at one per 70 words. `DraftSection.emphasis.before` is the HTML without the marks, so the switch comes off cleanly;
+highlight at about 4.5% of the words. `DraftSection.emphasis.before` is the HTML without the marks, so the switch comes off cleanly;
 anything that replaces a section's words uses `withNewContent` (DraftCanvas) so unchanged lines keep their marks. "Copy to
 clipboard" carries the formatting to Word. Highlights are yellow everywhere. Test: `src/test/emphasis.test.ts`.
 

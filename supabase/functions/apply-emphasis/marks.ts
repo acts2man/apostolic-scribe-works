@@ -73,16 +73,18 @@ Bold (b)
 - A mark every line or two. A paragraph usually has two to five, with plain words between them. Never bold two neighbouring phrases until the whole paragraph is bold.
 - In a run of lines that repeat a frame, the changing part is bold, not the repeated frame: "I keep having the **same issue**. I keep dealing with the **same problem**." Some runs of short lines are left plain so the rhythm carries them.
 - A short list of parallel words gets a bold on each word.
+- Three short sentences in a row that all sound strong do not all get bold. Pick the one that lands.
 - Some short lines and some whole sentences have no mark at all. That is on purpose.
 - Lines that work as a title or a point heading are bold in full.
 Highlight (h), always bold as well, so give it as h only
 - Rare: about one for every 120 to 150 words, about 4 words in 100. Never two in one sentence, seldom two in one paragraph, and many paragraphs have none.
-- It goes on the phrase a thought has been driving toward: the turn, the answer, the line people will remember. Usually three to ten words at the END of a sentence.
+- It goes on the phrase a thought has been driving toward: the turn, the answer, the line people will remember. Three to eight words at the END of a sentence. When the line that lands is longer than that, highlight only its last words.
+- Before you highlight, look at the eight or ten lines around it and keep only the strongest one. The rest of the good lines are bold, or plain.
 Italic (i)
 - Scripture quoted word for word, and only the quotation. The reference beside it ("Romans 8:29", "— 1 John 1:7") is bold.
 
 HEAT
-The density follows the preaching. Opening, context, story and teaching: 20 to 28 of every 100 words are bold, highlights included. Pressing the point and application: 28 to 35. Prophetic build and altar call: 35 to 50, with more whole lines bold.
+The density follows the preaching. Opening, context, story and teaching: 18 to 25 of every 100 words are bold, highlights included. Pressing the point and application: 25 to 32. Prophetic build and altar call: 32 to 42, with more whole lines bold. The usual mistake is too much: when in doubt, leave it plain.
 
 HIS OWN MANUSCRIPTS (**bold**, ==highlight==, _italic_)
 `;

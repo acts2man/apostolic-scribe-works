@@ -29,10 +29,10 @@ describe("his bold and highlight", () => {
   });
 
   it("keeps the highlight rare", () => {
-    const html = "<p>One word here.</p><p>Two words here.</p>";
-    const out = mark(html, [0, "h", "word"], [1, "h", "words"]);
+    const html = "<p>One line that lands on a word here.</p><p>Two words here.</p>";
+    const out = mark(html, [0, "h", "line that lands on a word here"], [1, "h", "words here"]);
     expect(out.match(/<mark>/g)).toHaveLength(1);
-    expect(out).toContain("<strong>words</strong>");
+    expect(out).toContain("<strong>words here</strong>");
   });
 
   it("joins words that already carry their own formatting", () => {

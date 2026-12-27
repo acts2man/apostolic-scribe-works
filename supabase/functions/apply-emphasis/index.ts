@@ -1,6 +1,6 @@
 // "My bold & highlight" in the Message Builder: chooses which of the preacher's words to mark, the way
 // he marks his own manuscripts. Only accounts whose own marking has been learned
-// (voice_profiles.emphasis_style) can use it. It costs no credits; a full message costs us about 8 cents.
+// (voice_profiles.emphasis_style) can use it. It costs no credits; a full message costs us about 9 cents.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { withCredits } from "../_shared/credits.ts";
