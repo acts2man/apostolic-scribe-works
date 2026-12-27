@@ -7,6 +7,9 @@ import { PLANS, PLAN_RANK, TRIAL, VICTORY_ADDON, fmtCredits, money as dollars, n
 import { normalizePlan, planLabel } from "@/data/plans";
 import { usePlanActions, usePlanStatus, type PlanPreview } from "@/hooks/usePlanBilling";
 import { useCredits } from "@/hooks/useCredits";
+import { useFounder } from "@/hooks/useFounder";
+import { afterPercentOff } from "@/lib/founder";
+import { FounderOfferCard } from "@/components/account/FounderOfferCard";
 import { clearPlanChoice, readPlanChoice } from "@/lib/planChoice";
 import "@/styles/app/plan.css";
 
@@ -24,7 +27,7 @@ const money = (cents: number, ccy = "usd") =>
 const day = (s: string | null | undefined) =>
   s ? new Date(s).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
 /** A plan's price for one billing period (a month, or a year: two months free). */
-const priceOf = (plan: PlanId, victory: boolean, billing: Billing) => planPrice(PLANS.find((x) => x.id === plan), victory, billing);
+const listPrice = (plan: PlanId, victory: boolean, billing: Billing) => planPrice(PLANS.find((x) => x.id === plan), victory, billing);
 const per = (b: Billing) => (b === "year" ? "year" : "month");
 
 function VictorySwitch({ on, onChange, disabled, billing }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; billing: Billing }) {
@@ -57,6 +60,7 @@ export function PlanSection() {
   const navigate = useNavigate();
   const { data: status, isLoading, error: planError, refetch } = usePlanStatus();
   const { data: credits } = useCredits();
+  const { data: founder, error: founderError, isLoading: founderLoading, refetch: refetchFounder } = useFounder();
   const act = usePlanActions();
 
   const owner = !!credits?.exempt;
@@ -66,6 +70,12 @@ export function PlanSection() {
   const currentVictory = !!status?.victory;
   const ready = !!status?.payments_ready;
   const paying = current !== "free";
+  // A founding tester who has not subscribed sees their own offer in place of the plan cards. One
+  // whose free month ended without a video can still buy a plan the ordinary way, so gets both.
+  const founding = !owner && !comp && founder && !founder.subscribed ? founder : null;
+  const founderOnly = !!founding && (founding.free || founding.video);
+  /** What this member pays: the list price, less a founding tester's half. */
+  const priceOf = (plan: PlanId, victory: boolean, b: Billing) => afterPercentOff(listPrice(plan, victory, b), status?.percent_off);
   const pastDue = status?.status === "past_due";
   const currentBilling: Billing = normalizeBilling(status?.billing);
   const yearlyOpen = !ready || !!status?.yearly_ready;
@@ -105,7 +115,8 @@ export function PlanSection() {
   }, [checkout]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (checkout !== "success" || !status) return;
-    if (waitingFor && current === waitingFor) {
+    // A founding tester already had this plan, so wait for the subscription itself to land.
+    if (waitingFor && current === waitingFor && !founding) {
       clearPlanChoice();
       setWelcome({ plan: current, victory: currentVictory, added: [...OPENS[current], ...(currentVictory ? ["Walk in Victory"] : [])] });
       void act.refreshAll();
@@ -113,9 +124,9 @@ export function PlanSection() {
       return;
     }
     if (setupTries >= 15) return; // ~30s: the webhook is late; say so below
-    const t = setTimeout(() => { setSetupTries((n) => n + 1); void refetch(); }, 2000);
+    const t = setTimeout(() => { setSetupTries((n) => n + 1); void refetch(); if (founding) void refetchFounder(); }, 2000);
     return () => clearTimeout(t);
-  }, [checkout, status, current, waitingFor, setupTries]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [checkout, status, current, waitingFor, setupTries, !!founding]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A plan picked on a public page: bring that card into view.
   useEffect(() => {
@@ -128,9 +139,9 @@ export function PlanSection() {
     toast.error(r.message || fallback, r.invoiceUrl ? { action: { label: "Pay invoice", onClick: () => { window.location.href = r.invoiceUrl as string; } } } : undefined);
   };
 
-  async function startCheckout(plan: Paid) {
+  async function startCheckout(plan: Paid, victory = victoryFor[plan], b: Billing = billing) {
     setBusy(`checkout-${plan}`);
-    const r = await act.checkout(plan, victoryFor[plan], billing);
+    const r = await act.checkout(plan, victory, b);
     if (!r.ok) { fail(r, "Checkout could not be started."); setBusy(null); }
   }
 
@@ -175,12 +186,15 @@ export function PlanSection() {
   }
 
   if (planError && !status) return <LoadFailed what="your plan" error={planError} onRetry={() => void refetch()} />;
-  if (isLoading || !status) {
+  // Never show a founding tester the full-price cards because their offer could not be read.
+  if (founderError && !founder) return <LoadFailed what="your plan" error={founderError} onRetry={() => void refetchFounder()} />;
+  if (isLoading || founderLoading || !status) {
     return <div className="mx-stcard"><p className="mos-pages-acct-text mos-pages-busy" role="status"><Loader2 className="mos-pages-spin" /> Loading your plan…</p></div>;
   }
 
   const statusLine = owner ? "Owner account: everything is included and nothing is billed."
     : comp ? "Exempt account: your plan has no credit limit and nothing is billed."
+    : founding?.free ? `Founding tester: free until ${day(founding.free_until)}. Nothing is billed.`
     : !paying ? "Free for good. Reading, looking up and notes never use credits."
     : pastDue ? "Your last payment did not go through. Update your card to keep your plan."
     : status.cancel_at_period_end ? `Cancelled. You keep everything until ${day(status.period_end)}, then move to Free.`
@@ -220,11 +234,14 @@ export function PlanSection() {
               <h3>{owner ? "Owner" : planLabel(current)}{!owner && paying && currentVictory ? " + Walk in Victory" : ""}</h3>
               <p className="mx-hint">{statusLine}</p>
             </div>
-            {!owner && !comp && paying && <strong className="mos-plan-price">{dollars(priceOf(current, currentVictory, currentBilling))}<small>/{per(currentBilling)}</small></strong>}
+            {!owner && !comp && paying && !founding && <strong className="mos-plan-price">{dollars(priceOf(current, currentVictory, currentBilling))}<small>/{per(currentBilling)}</small></strong>}
           </div>
         </div>
 
-        {!owner && !comp && (
+        {/* Not while a finished checkout is landing: a second press would start a second one. */}
+        {founding && checkout !== "success" && <FounderOfferCard founder={founding} ready={ready} busy={!!busy} onStart={(p, v) => startCheckout(p, v, "month")} />}
+
+        {!owner && !comp && !founderOnly && (
           <div>
             {yearlyOpen && <BillingSwitch billing={billing} onChange={setBilling} disabled={!!busy} />}
             <div className="mos-plan-grid">
@@ -269,7 +286,7 @@ export function PlanSection() {
                     {chosen && <span className="mos-plan-tag mos-plan-tag-pick">You picked this</span>}
                     <h3>{p.name}</h3>
                     <div className="mos-plan-amt"><strong>{isPaid ? dollars(priceOf(id, v, billing)) : "$0"}</strong><span>{isPaid ? `/${per(billing)}` : "forever"}</span></div>
-                    {isPaid && billing === "year" && <p className="mos-plan-yr">{dollars(perMonth(priceOf(id, v, "year")))} a month, billed yearly · save {dollars(yearlySaving(p, v))}</p>}
+                    {isPaid && billing === "year" && <p className="mos-plan-yr">{dollars(perMonth(priceOf(id, v, "year")))} a month, billed yearly · save {dollars(afterPercentOff(yearlySaving(p, v), status.percent_off))}</p>}
                     <p className="mx-hint">{p.description}{isPaid ? ` · ${fmtCredits(p.credits + (v ? VICTORY_ADDON.credits : 0))} credits a month` : ""}</p>
                     {isPaid && <VictorySwitch on={v} onChange={(on) => setVictoryFor((m) => ({ ...m, [id]: on }))} disabled={!!busy} billing={billing} />}
                     <ul>{p.features.filter((f) => !/free trial/i.test(f)).map((f) => <li key={f}><Check />{f}</li>)}</ul>

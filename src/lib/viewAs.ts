@@ -30,7 +30,7 @@ const NO_EDIT_TABLE = /^(referral_.*|referrals|victory_.*|victory_pin_credential
 
 /** Database functions that only read, and the View As functions themselves. */
 const READ_RPCS = new Set([
-  "my_credits", "my_byo", "voice_corpus_overview", "my_referrals", "my_affiliate_dashboard", "referral_lookup",
+  "my_credits", "my_byo", "my_founder", "voice_corpus_overview", "my_referrals", "my_affiliate_dashboard", "referral_lookup",
   "bible_search", "bible_cross_references", "bible_cross_reference_counts", "bible_concordance",
   "bible_book_order", "bible_word_strongs", "strongs_of",
   "my_support_unread", "admin_support_unread", "search_app_knowledge",

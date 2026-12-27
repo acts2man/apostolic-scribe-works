@@ -967,6 +967,15 @@ proposed fix + Claude Code prompt), and sends a reply on its own only when `auto
 answer/ask_reporter and confidence clears the bar. It never changes code, data, credits or billing; approving a fix opens
 a GitHub issue if the secret `AI_DEV_GITHUB_TOKEN` is set (also enables its code search/read), else gives the prompt.
 Metered as feature `ai_developer` with user_id null (owner cost). All switches ship OFF.
+**Founding testers (owner, 2026-12-27).** Invited people get a plan free for 30 days with no card, give a video testimonial, then
+half price for life. Nothing on the public site changes. Admin → Founding testers (`AdminFounders`) holds one private single-use
+link per person (`/founder/<code>`, `FounderInvite.tsx`, function `founder-invite`), table `founder_invites` (RLS on, no policy;
+the browser sees only `my_founder()`). `redeem_founder_invite` sets the plan with no Stripe id and grants one month of the plan's
+normal credits (not exempt); pg_cron `end-founder-access` (hourly) returns them to Free after day 30 unless they subscribed. The half
+price opens only after an admin presses **Video received**. `create-checkout` decides it from the database: coupon
+`mos_founder_half_v1` (50% forever, our products only, made on first use, no promotion code), first payment when the free month ends,
+subscription metadata `founder=1` (which skips trial credits in `syncSubscription`). It survives plan changes; `manage-plan` returns
+`percent_off` and every screen that prints a member's own price must apply it (`afterPercentOff`). Test: `scripts/smoke/db-founders.sql`.
 **Pre-launch test sweep (2026-12-17).** `scripts/smoke/` (README there): `public-site.cjs`, `server-guards.cjs`
 and `db-tests.mjs` (credits + privacy as rolled-back DO blocks), all safe on production. GitHub runs CI
 (`ci.yml`: app type-check, vitest, build; edge `deno check` informational) and `synthetic-monitor.yml` (guards

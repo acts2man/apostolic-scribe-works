@@ -63,6 +63,7 @@ const ReferralsPage = lazyPage(() => import("./pages/ReferralsPage"), WARM);
 const AffiliatesPublic = lazyPage(() => import("./pages/AffiliatesPublic"));
 const AffiliateAgreementPage = lazyPage(() => import("./pages/AffiliateAgreementPage"));
 const AdminReferrals = lazyPage(() => import("./pages/admin/AdminReferrals"));
+const AdminFounders = lazyPage(() => import("./pages/admin/AdminFounders"));
 const AdminSupport = lazyPage(() => import("./pages/admin/AdminSupport"));
 const AdminSupportTicket = lazyPage(() => import("./pages/admin/AdminSupportTicket"));
 const AdminAiDeveloper = lazyPage(() => import("./pages/admin/AdminAiDeveloper"));
@@ -91,6 +92,7 @@ const NotFound = lazyPage(() => import("./pages/NotFound"));
 const Pricing = lazyPage(() => import("./pages/Pricing"));
 const Checkout = lazyPage(() => import("./pages/Checkout"));
 const CheckoutComplete = lazyPage(() => import("./pages/CheckoutComplete"));
+const FounderInvite = lazyPage(() => import("./pages/FounderInvite"));
 import ScrollToTop from "./components/ScrollToTop";
 
 /** A moved page: send old links on, keeping any #section (e.g. /features#engine). */
@@ -160,6 +162,7 @@ const App = () => {
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/checkout/complete" element={<CheckoutComplete />} />
             <Route path="/checkout/:plan" element={<Checkout />} />
+            <Route path="/founder/:code" element={<FounderInvite />} />
             <Route path="/r/:code" element={<ReferralLanding />} />
             <Route path="/affiliates" element={<AffiliatesPublic />} />
             <Route path="/affiliate-agreement" element={<AffiliateAgreementPage />} />
@@ -229,6 +232,7 @@ const App = () => {
                 <Route path="/admin/keys" element={<AdminApiKeys />} />
                 <Route path="/admin/errors" element={<AdminErrors />} />
                 <Route path="/admin/referrals" element={<AdminReferrals />} />
+                <Route path="/admin/founders" element={<AdminFounders />} />
                 <Route path="/admin/support" element={<AdminSupport />} />
                 <Route path="/admin/support/:ticketId" element={<AdminSupportTicket />} />
                 <Route path="/admin/ai-developer" element={<AdminAiDeveloper />} />

@@ -26,7 +26,7 @@ import { viewAsTarget } from "../_shared/viewas.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
 import {
-  ACTIVE_STATES, admin, type Billing, claimByEmail, grantForInvoice, log, normalizeBilling, paymentsReady, planPriceId,
+  ACTIVE_STATES, admin, type Billing, claimByEmail, grantForInvoice, lastingPercentOff, log, normalizeBilling, paymentsReady, planPriceId,
   priceMeta, stripeClient, syncSubscription, toIso, victoryPriceId, yearlyReady,
 } from "../_shared/stripe-sync.ts";
 
@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
     let sub: Stripe.Subscription | null = null;
     if (row?.stripe_subscription_id) {
       try {
-        sub = await stripe.subscriptions.retrieve(row.stripe_subscription_id);
+        sub = await stripe.subscriptions.retrieve(row.stripe_subscription_id, { expand: ["discounts"] });
         if (!ACTIVE_STATES.has(sub.status)) sub = null;
       } catch (e) {
         log("subscription lookup failed", { user: userId, message: e instanceof Error ? e.message : String(e) });
@@ -152,6 +152,8 @@ Deno.serve(async (req) => {
         period_end: toIso(item?.current_period_end) ?? row?.current_period_end ?? null,
         cancel_at_period_end: !!sub?.cancel_at_period_end,
         has_billing_account: !!row?.stripe_customer_id,
+        // A founding tester's half price, so the page shows what they really pay.
+        percent_off: sub ? lastingPercentOff(sub) : 0,
       });
     }
 
@@ -229,7 +231,7 @@ Deno.serve(async (req) => {
       }
       return json({
         // `monthly` is the amount each billing period (a month, or a year when billing is "year").
-        ok: true, trialing, move_up: moveUp, due_now: dueNow, monthly: newMonthly, billing: wantBilling,
+        ok: true, trialing, move_up: moveUp, due_now: dueNow, monthly: Math.ceil(newMonthly * (100 - lastingPercentOff(sub)) / 100), billing: wantBilling,
         currency: planItem.price?.currency ?? "usd",
         from_plan: planName, to_plan: wantPlan, victory: wantVictory,
         rank_change: (RANK[wantPlan] ?? 0) - (RANK[planName ?? "free"] ?? 0),

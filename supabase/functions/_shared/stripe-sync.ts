@@ -212,7 +212,9 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
   // Believer and Minister start with a 7-day free trial (create-checkout sets it).
   // While Stripe says "trialing", the trial allowance (credit_settings.trial_credits)
   // runs until the trial ends. Idempotent per subscription id.
-  if (sub.status === "trialing" && sub.trial_end) {
+  // A founding tester who subscribes inside their free month already holds that month's full
+  // credits, so their Stripe trial (the days left) adds none.
+  if (sub.status === "trialing" && sub.trial_end && sub.metadata?.founder !== "1") {
     const { data: tr, error: trErr } = await db.rpc("grant_trial_credits", {
       p_user_id: userId,
       p_ends_at: toIso(sub.trial_end),
@@ -223,6 +225,40 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
   }
   log("subscription synced", { user: userId, plan: ent.plan, victory: ent.victory, billing: ent.billing, status: sub.status });
   return { matched: true as const, userId, updated: true, plan: ent.plan, victory: ent.victory, byo: ent.byo, billing: ent.billing, periodStart, periodEnd };
+}
+
+/**
+ * The founding testers' half price (owner, 2026-12-27): 50% off, forever, on the MinistryOS
+ * plan and Walk in Victory products only. The Stripe account is shared with another business,
+ * so the coupon names our products. Created on first use; it has no promotion code, so nobody
+ * can type it in.
+ */
+export const FOUNDER_COUPON = "mos_founder_half_v1";
+export async function founderCoupon(stripe: Stripe): Promise<string> {
+  try {
+    return (await stripe.coupons.retrieve(FOUNDER_COUPON)).id;
+  } catch (e) {
+    if ((e as { code?: string })?.code !== "resource_missing") throw e;
+  }
+  const ids = (["month", "year"] as Billing[]).flatMap((b) => [planPriceId("believer", b), planPriceId("minister", b), victoryPriceId(b)])
+    .filter((id): id is string => !!id);
+  const products = new Set<string>();
+  for (const id of ids) {
+    const p = (await stripe.prices.retrieve(id)).product;
+    products.add(typeof p === "string" ? p : p.id);
+  }
+  return (await stripe.coupons.create({
+    id: FOUNDER_COUPON, name: "Founding tester: half price", percent_off: 50, duration: "forever",
+    applies_to: { products: [...products] }, metadata: { app: "ministry-os" },
+  })).id;
+}
+
+/** The lasting percentage off a subscription (0 for almost everyone). Needs `discounts` expanded. */
+export function lastingPercentOff(sub: Stripe.Subscription): number {
+  for (const d of sub.discounts ?? []) {
+    if (typeof d === "object" && d.coupon?.duration === "forever" && d.coupon.percent_off) return d.coupon.percent_off;
+  }
+  return 0;
 }
 
 /** The monthly allowance for a plan (+ the Victory add-on), from the database. */

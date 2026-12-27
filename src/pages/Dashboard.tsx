@@ -10,6 +10,8 @@ import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useProfile } from "@/hooks/useProfile";
 import { useVoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
 import { readPlanChoice } from "@/lib/planChoice";
+import { useFounder } from "@/hooks/useFounder";
+import { daysLeft } from "@/lib/founder";
 import { fmtCredits, planLabel, VICTORY_ADDON } from "@/data/plans";
 import "@/styles/app/overview.css";
 
@@ -109,12 +111,23 @@ export default function Dashboard() {
     : access.study ? { name: "Your study", lede: "Read, then take any verse, word or theme deeper." }
     : { name: "Your reading room", lede: "Open the Word, look up the Greek and Hebrew, and keep your notes." };
   const picked = access.plan === "free" ? readPlanChoice() : null;
+  const { data: founderOffer } = useFounder();
+  const founder = founderOffer && !founderOffer.subscribed ? founderOffer : null;
+  const left = founder ? daysLeft(founder.free_until) : 0;
+  const daysWord = `${left} ${left === 1 ? "day" : "days"} left`;
+  // A founding tester's one next step: send the video, then keep the half price.
   const next = access.loading || !access.plan ? null
+    : founder?.video ? { eye: founder.free ? `Founding tester · ${daysWord} free` : "Founding tester", title: "Keep your plan at half price, for life", sub: founder.free ? "Add your card now and nothing is charged until your free month ends." : "Your free month has ended, and your founder rate is still yours.", to: "/account?tab=plan" }
+    : founder?.free ? { eye: `Founding tester · ${daysWord} free`, title: left <= 7 ? "Send your video before your free month ends" : "Use it for something real, then tell us about it", sub: "A 60 to 90 second video opens your half price for life. See what to say in it.", to: "/account?tab=plan" }
     : picked ? { eye: "You picked a plan", title: `Finish starting ${planLabel(picked.plan)}${picked.billing === "year" ? " yearly" : ""}${picked.victory ? " with Walk in Victory" : ""}`, sub: "Your choice was kept for you. It starts with a 7-day free trial.", to: `/account?tab=plan&plan=${picked.plan}&victory=${picked.victory ? 1 : 0}${picked.billing === "year" ? "&billing=year" : ""}` }
     : access.plan === "free" ? { eye: "Go deeper", title: "Study every verse, word and theme with Believer", sub: "The Study Engine and the study assistant, with a 7-day free trial.", to: "/account?tab=plan&plan=believer&victory=1" }
     : access.plan === "believer" ? { eye: "Preach what you study", title: "Prepare your messages with Minister", sub: "The Message Builder drafts in your own voice. Move up any time; you pay only the difference this month.", to: "/account?tab=plan&plan=minister&victory=" + (access.victory ? 1 : 0) }
     : !access.victory ? { eye: "Walk in Victory", title: "Add Walk in Victory to your plan", sub: `Prayer, fasting and the nightly watch, with Michael. $${VICTORY_ADDON.price} a month, +${fmtCredits(VICTORY_ADDON.credits)} credits.`, to: `/account?tab=plan&plan=${access.plan}&victory=1` }
     : null;
+
+  const nextStep = next && (
+    <Link to={next.to} className="mos-ov-next"><div><p className="mx-label">{next.eye}</p><strong>{next.title}</strong><small>{next.sub}</small></div><ArrowRight /></Link>
+  );
 
   if (!show) {
     return <div className="mx mx-main" aria-busy="true"><div className="mos-ov-wait"><i /><i /><i /></div></div>;
@@ -162,6 +175,8 @@ export default function Dashboard() {
         </div>
       </section>
 
+      {founder && next && (founder.video || founder.free) && nextStep}
+
       <div className="mx-doors">
         {doors.map((d) => (
           <Link key={d.k} to={d.to} className="mx-door"><span className="mx-n">{d.n}</span><span className="mx-pill">{d.pill}</span><strong>{d.title}</strong><p>{d.sub}</p><span className="mx-go"><ArrowRight /></span>{ART[d.k]}</Link>
@@ -200,9 +215,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {next && (
-        <Link to={next.to} className="mos-ov-next"><div><p className="mx-label">{next.eye}</p><strong>{next.title}</strong><small>{next.sub}</small></div><ArrowRight /></Link>
-      )}
+      {!(founder && (founder.video || founder.free)) && nextStep}
 
       {!user && (
         <div className="mos-ov-signin"><div><h2 className="mx-sec">A workspace that grows with you.</h2><p className="mx-lede">Sign in to save your messages, build your voice profile, and continue your journey.</p></div><Link to="/auth" className="mx-btn">Sign in <ArrowRight /></Link></div>

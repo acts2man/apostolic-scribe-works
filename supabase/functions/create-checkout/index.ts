@@ -15,7 +15,7 @@ import { requireUser } from "../_shared/auth.ts";
 import { siteOrigin } from "../_shared/site-origin.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { normalizeReferralCode, normalizeReferralChannel } from "../_shared/referral-math.ts";
-import { ACTIVE_STATES, admin, log, normalizeBilling, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, usableCustomerId, victoryPriceId } from "../_shared/stripe-sync.ts";
+import { ACTIVE_STATES, admin, founderCoupon, log, normalizeBilling, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, usableCustomerId, victoryPriceId } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -73,6 +73,9 @@ Deno.serve(async (req) => {
 
     let lineItems: { price: string; quantity: number }[];
     let trialDays = 0;
+    // A founding tester (owner, 2026-12-27) pays half price for life once their video is in, and
+    // nothing before their free month ends. Decided here from the database, never by the browser.
+    let founder: { coupon: string; startsAt: number | null } | null = null;
     if (isTopup) {
       const price = TOPUP_PRICES[topup];
       if (!price) return refuse(503, "pack_not_ready", "That credit pack is not available yet.");
@@ -107,6 +110,21 @@ Deno.serve(async (req) => {
       ]);
       if (hadErr) log("had_plan_trial failed; no trial offered", { message: hadErr.message });
       if (!hadErr && had === false) trialDays = Number(setting?.value ?? 7) || 0;
+
+      const { data: invite, error: inviteErr } = await db.from("founder_invites")
+        .select("free_until, video_received_at").eq("redeemed_by", userId).maybeSingle();
+      // Never fall through to full price because this could not be read.
+      if (inviteErr) throw new Error(`founder_invites read failed: ${inviteErr.message}`);
+      if (invite) {
+        const freeUntil = new Date(invite.free_until).getTime();
+        if (invite.video_received_at) {
+          // Stripe needs a trial to end at least 48 hours out; closer than that, it starts today.
+          const later = freeUntil - Date.now() > 49 * 3600_000;
+          founder = { coupon: await founderCoupon(stripe), startsAt: later ? Math.floor(freeUntil / 1000) : null };
+        } else if (freeUntil > Date.now()) {
+          return refuse(409, "founder_video", "Your free month is still running. Your half price opens here once your video has been received.");
+        }
+      }
     }
 
     const origin = siteOrigin(req);
@@ -114,20 +132,30 @@ Deno.serve(async (req) => {
     // A card is always taken, trial or not, so the plan carries on without a break when the
     // trial ends. If the card is somehow missing at that point, Stripe cancels instead of
     // leaving an unpaid subscription.
-    const trial = trialCheckoutSettings(trialDays, billing);
+    const trial = founder ? trialCheckoutSettings(0, billing) : trialCheckoutSettings(trialDays, billing);
+    const founderMeta: Record<string, string> = founder ? { founder: "1" } : {};
+    const founderStart = founder?.startsAt
+      ? { trial_end: founder.startsAt, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } }
+      : {};
+    const submitMessage = founder
+      ? `Founding tester: half price for as long as you keep your plan. ${founder.startsAt
+        ? `You won't be charged until ${new Date(founder.startsAt * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`
+        : "Your plan starts today."} Cancel any time from My account.${billing === "year" ? " Yearly payments are not refundable." : ""}`
+      : trial.submitMessage;
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : email,
       line_items: lineItems,
       mode: isTopup ? "payment" : "subscription",
-      allow_promotion_codes: !isTopup,
+      // Stripe takes either a set discount or a promotion-code box, not both.
+      ...(founder ? { discounts: [{ coupon: founder.coupon }] } : { allow_promotion_codes: !isTopup }),
       // Lets stripe-webhook tie the payment to this account.
       client_reference_id: userId,
       metadata: { user_id: userId, ...(isTopup ? { topup } : { plan, billing, victory: String(withVictory), ...referralMeta }) },
       ...(isTopup ? {} : {
         payment_method_collection: trial.payment_method_collection,
-        subscription_data: { metadata: { user_id: userId, plan, billing, ...referralMeta }, ...trial.subscription },
-        custom_text: { submit: { message: trial.submitMessage } },
+        subscription_data: { metadata: { user_id: userId, plan, billing, ...referralMeta, ...founderMeta }, ...trial.subscription, ...founderStart },
+        custom_text: { submit: { message: submitMessage } },
       }),
       success_url: `${origin}${back}?checkout=success${isTopup ? "" : `&plan=${plan}&billing=${billing}`}`,
       cancel_url: `${origin}${back}?checkout=cancelled`,
