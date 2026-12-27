@@ -20,6 +20,7 @@ const FRIENDLY: Record<string, string> = {
   sermon: "Sermon drafts",
   sermon_chat: "Sermon Assistant",
   sermon_edit: "Section rewrites and topic ideas",
+  sermon_style: "Your bold and highlight",
   notes_build: "Notes to message",
   notes_step: "Notes to message",
   voice_analysis: "Voice profile and coaching",
