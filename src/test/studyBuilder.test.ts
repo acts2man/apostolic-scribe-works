@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  blankWords, countBlanks, fitMinutes, jsonIn, keepBlanks, plain, quoteIsExact, quotesWithRefs, readLesson, readOutline, readSetup,
-  toggleWord, verseRefs, words, type LessonContent, type StudySetup,
+  blankWords, countBlanks, curlyQuotes, fitMinutes, jsonIn, keepBlanks, plain, plainWords, quoteIsExact, quotesWithRefs, readLesson, readOutline, readSetup,
+  toggleWord, toolTalk, verseRefs, words, type LessonContent, type StudySetup,
 } from "../../supabase/functions/_shared/study-lesson";
-import { enforceDoctrine, type Ask } from "../../supabase/functions/_shared/doctrine-gate";
+import { enforceDoctrine, readVerdict, type Ask } from "../../supabase/functions/_shared/doctrine-gate";
 import { NothingToBuildFrom, writeLesson, writeOutline } from "../../supabase/functions/_shared/study-writer";
 
 const VERSES: Array<{ book: string; chapter: number; verse: number; text_kjv: string }> = [
@@ -46,10 +46,11 @@ const written = (over: Record<string, unknown> = {}) => ({
 });
 const OK = '{"ok": true}';
 /** The writer gives these replies in order; the doctrine check says fine unless told otherwise. */
-const scripted = (replies: unknown[], check: (user: string) => string = () => OK) => {
+const scripted = (replies: unknown[], check: (user: string) => string = () => OK, proof: (user: string) => string = () => OK) => {
   const seen: string[] = [];
   const ask: Ask = async (system, user) => {
     if (system.startsWith("You check Bible class material")) return check(user);
+    if (system.startsWith("You are the last reader")) return proof(user);
     seen.push(user);
     return JSON.stringify(replies[Math.min(seen.length, replies.length) - 1]);
   };
@@ -79,6 +80,13 @@ describe("fill in the blank", () => {
 });
 
 describe("references and quotations", () => {
+  it("keeps study-tool talk out of the lesson", () => {
+    expect(plainWords('- H1692 דָּבַק — KJV here: "clave" — to cling\n1 And Ruth clave')).toBe('- — KJV here: "clave" — to cling\n1 And Ruth clave');
+    expect(toolTalk("The word is G225 ἀλήθεια.")).toBe("G225");
+    expect(toolTalk("In our data it means rest.")).toBe("our data");
+    expect(toolTalk("The word behind “clave” means to hold on tight.")).toBeNull();
+    expect(curlyQuotes('He said, "Sit down here" (Ruth 4:1), 6" away')).toBe('He said, “Sit down here” (Ruth 4:1), 6" away');
+  });
   it("finds written-out references and nothing else", () => {
     expect(verseRefs("See 1 John 4:8 and Psalm 23:1-2, at 3:16 today, Mark 5 people.").map((r) => [r.book, r.chapter, r.from, r.to]))
       .toEqual([["1 John", 4, 8, 8], ["Psalms", 23, 1, 2]]);
@@ -131,6 +139,24 @@ describe("the doctrine check", () => {
 });
 
 describe("writing a week", () => {
+  it("takes a reader's last answer when it corrects itself", () => {
+    const one = (o: string) => JSON.stringify({ ok: false, fixes: [{ line: 1, original: o, replacement: "x {y}" }] });
+    expect(readVerdict(`${one("first")}\n\nWait, corrected:\n${one("second")}`).fixes.map((f) => f.original)).toEqual(["second"]);
+    expect(readVerdict(`Line 2 {is} fine.\n{"ok": true}`).ok).toBe(true);
+    expect(readVerdict("All good").ok).toBe(false);
+  });
+  it("lets the proofreader put a story fact right in a line that names Jesus", async () => {
+    const text = "Boaz paid with silver, while Jesus paid with His own blood.", right = "Boaz paid the price, while Jesus paid with His own blood.";
+    const put = () => JSON.stringify({ ok: false, fixes: [{ line: 1, original: text, replacement: right }] });
+    const l = written({ opening: { minutes: 2, text, question: "Why?" } });
+    expect((await writeLesson(lessonArgs(scripted([l], undefined, put).ask))).content.opening.text).toBe(right);
+  });
+  it("never lets the proofreader cut a line about salvation", async () => {
+    const text = "Receive the gift of the Holy Ghost, with speaking in tongues.";
+    const cut = () => JSON.stringify({ ok: false, fixes: [{ line: 1, original: text, replacement: "Receive the gift." }] });
+    const l = written({ opening: { minutes: 2, text, question: "Why?" } });
+    expect((await writeLesson(lessonArgs(scripted([l], undefined, cut).ask))).content.opening.text).toBe(text);
+  });
   it("puts the KJV's own words in, and keeps a true quotation as it was", async () => {
     const { ask } = scripted([written()]);
     const { content } = await writeLesson(lessonArgs(ask));
@@ -140,6 +166,16 @@ describe("writing a week", () => {
     expect(content.sections[0].teach).not.toContain("Whither you go");
     expect(content.sections[0].teach.match(/And Ruth said/g)).toHaveLength(1);
     expect(content.sections[0].verse).toContain("Where thou diest");
+  });
+  it("puts right what the proofreader finds, and carries on when that reading fails", async () => {
+    const l = written({ opening: { minutes: 2, text: "Orpah said she would stay.", question: "Why?" } });
+    const fix = (user: string) => {
+      expect(user).toContain("thy people shall be my people");
+      return JSON.stringify({ ok: false, fixes: [{ line: 1, original: "Orpah said she would stay.", replacement: "Ruth said she would stay." }] });
+    };
+    expect((await writeLesson(lessonArgs(scripted([l], undefined, fix).ask))).content.opening.text).toBe("Ruth said she would stay.");
+    const down = () => { throw new Error("Claude error 529"); };
+    expect((await writeLesson(lessonArgs(scripted([l], undefined, down).ask))).content.opening.text).toBe("Orpah said she would stay.");
   });
   it("sends an invented reference back once, then takes it out", async () => {
     const bad = written({ opening: { minutes: 2, text: "Think of this (Ruth 1:99).", question: "Why?" } });

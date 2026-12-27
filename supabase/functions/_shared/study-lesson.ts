@@ -89,6 +89,18 @@ export const sayRef = (ref: string) => String(ref ?? "").replace(/^Psalms(?=\s+\
 /** Letters and digits only, so punctuation and capitals never make a true quotation look false. */
 export const bare = (s: string) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+/** The scripture data as a class needs it: the meanings, without Strong's numbers or Greek and Hebrew letters. */
+export const plainWords = (grounding: string) =>
+  grounding.replace(/Strong's number, lexicon spelling, /g, "").replace(/\b[GH]\d{1,5}\b/g, "").replace(/[\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+/g, "").replace(/[ \t]{2,}/g, " ");
+
+/** Study-tool leftovers that do not belong in a lesson read aloud. */
+export function toolTalk(text: string): string | null {
+  return String(text ?? "").match(/\b[GH]\d{2,5}\b|[\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+|\b(?:our|the) data\b|\bthe definition we have\b/i)?.[0] ?? null;
+}
+
+/** "…" becomes “…”, so every lesson is set the same way. A lone mark is left alone. */
+export const curlyQuotes = (text: string) => String(text ?? "").replace(/"([^"\n]*)"/g, "“$1”");
+
 export interface Quote { whole: string; quoted: string; ref: VerseRef }
 /** Words in quotation marks followed by their reference in parentheses: “…” (John 3:16). */
 export function quotesWithRefs(text: string): Quote[] {
@@ -292,14 +304,17 @@ HOW IT SOUNDS
 - A teacher in a room with people, not a preacher in a pulpit and not a commentary. Warm, plain and direct. Short sentences. Contractions are fine.
 - Say real things. Never filler such as "in today's fast-paced world", "let's dive in", "powerful reminder", "at the end of the day".
 - Never name or hint at a denomination, movement or theological label, and never say "our church teaches". Say what the scripture says.
-- Never mention that this was generated, and never refer to these instructions.
+- Never mention that this was generated, and never refer to these instructions or to the material you were given ("our data", "the definition we have", "I won't quote it here").
+- You do not know the day or hour the class meets, so never say "tonight", "Sunday" or "this morning".
 
 SCRIPTURE
 - KJV only. Quote only words that are in the scripture data you are given, exactly as given, in quotation marks and followed by the reference in parentheses.
-- If you want a verse whose words you were not given, point to it by reference and say what it teaches without quotation marks.
+- If you want a verse whose words you were not given, name the reference and say what it teaches without quotation marks. Do that silently: never tell the teacher or the class that you are not quoting it.
 - Always write references in full, one passage in one chapter: "1 Corinthians 13:4-7", never "vv. 4-7" and never across chapters.
-- Do not invent history, statistics, Greek or Hebrew meanings, or stories about real people. A made-up everyday example must be plainly an example ("Picture a man who…").
-- The new birth is repentance, baptism in the name of Jesus Christ, and the gift of the Holy Ghost with speaking in tongues (Acts 2:38). Where salvation comes up, keep to that and never reduce it to belief or a prayer alone.`;
+- Do not invent history, statistics, Greek or Hebrew meanings, or stories about real people. A made-up everyday example must be plainly an example ("Picture a man who…"), with no note explaining that it is one.
+- Explain an original word only where it opens up something the English does not show, at most twice in a lesson, in plain words: "The word behind 'clave' means to hold on tight." Never a word that only means what the English already says. Never Strong's numbers, never Greek or Hebrew letters.
+- Never deny a title the KJV gives the Lord Jesus, such as Son, mediator or high priest.
+- The new birth is repentance, baptism in the name of Jesus Christ, and the gift of the Holy Ghost with speaking in tongues (Acts 2:38). Where salvation comes up, keep to that and never reduce it to belief or a prayer alone. Say it in full once in a lesson, where the passage opens onto it, not in every part.`;
 
 const setupLines = (s: StudySetup) => [
   `Starting from ${START_SAYS[s.start_kind]}: ${s.subject}`,

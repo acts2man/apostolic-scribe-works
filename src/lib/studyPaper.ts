@@ -162,7 +162,8 @@ function student(sh: Sheet, study: BibleStudy, lesson: BibleLesson, week: number
       sh.gap(2.5);
     }
   }
-  part(sh, "Talk about it", 60);
+  // The heading never stands alone at the foot of a page: it needs room for the first question and its lines too.
+  part(sh, "Talk about it", 38 + size * 2.8 + lines * 21);
   for (const q of c.questions) {
     const rows = lines * 19 * Math.max(sh.k, 0.9);
     sh.need(size * 1.4 * sh.k * 2 + rows);

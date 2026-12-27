@@ -416,7 +416,8 @@ page showed nothing until all five tabs finished (~78 s). Now:
   a week atomically (`planned/ready/failed` → `writing`); the trigger `release_failed_study_lesson` frees it when its job fails.
 - One lesson makes both papers. A word marked `[[like this]]` is the answer in the teacher's guide and the blank in the handout; the
   papers must never be stored apart. Pure rules shared by app and server: `_shared/study-lesson.ts` (app: `lib/studyLesson.ts`).
-- Server order (`_shared/study-writer.ts`): write → `enforceDoctrine` (`_shared/doctrine-gate.ts`; unlike `checkDoctrine` it REFUSES
+- Server order (`_shared/study-writer.ts`): write → `proofread` (story facts against the passage; a fix must keep every word about God
+  and salvation, and a failed reading keeps the lesson) → `enforceDoctrine` (`_shared/doctrine-gate.ts`; unlike `checkDoctrine` it REFUSES
   work it cannot clear, and the credits go back) → `settleScripture` (every quoted verse is the stored KJV; a reference that does not
   exist is dropped). Output carries no denominational label.
 - PDFs are drawn in the browser by `lib/studyPaper.ts` (jsPDF, fonts in `src/assets/fonts`), handouts never over two pages, with

@@ -6,9 +6,9 @@
 
 import { BOOKS, bookOf, findRef, groundStudy, versesOf, type Ref } from "./scripture-grounding.ts";
 import { DOCTRINAL_ENGINE } from "./doctrinal-voice.ts";
-import { type Ask, enforceDoctrine, walkStrings } from "./doctrine-gate.ts";
+import { applyFixes, type Ask, enforceDoctrine, readVerdict, walkStrings } from "./doctrine-gate.ts";
 import {
-  blankWords, fitMinutes, jsonIn, lessonPrompt, type LessonContent, type Outline, outlinePrompt, type PlannedWeek,
+  blankWords, curlyQuotes, fitMinutes, jsonIn, lessonPrompt, plainWords, toolTalk, type LessonContent, type Outline, outlinePrompt, type PlannedWeek,
   quoteIsExact, quotesWithRefs, readLesson, readOutline, sayRef, type StudySetup, TEACHING_RULES, verseRefs,
 } from "./study-lesson.ts";
 
@@ -92,7 +92,7 @@ export async function writeOutline(db: Client, ask: Ask, setup: StudySetup): Pro
     const book = bookOf(setup.subject) ?? BOOKS.find((b) => setup.subject.toLowerCase().includes(b.toLowerCase())) ?? null;
     if (!book) throw new NothingToBuildFrom(`We could not find a book of the Bible called "${setup.subject}". Please check the name.`);
     const { data } = await db.from("verses").select("chapter").eq("book", book).order("chapter", { ascending: false }).limit(1);
-    bookNote = `The book is ${book}, ${data?.[0]?.chapter ?? "?"} chapter(s) long. Every week's scripture is from ${book}, in order, and together the weeks carry the class through the whole book.`;
+    bookNote = `The book is ${book}, ${data?.[0]?.chapter ?? "?"} chapter(s) long. Every week's scripture is from ${book}, in order, and together the weeks carry the class through the whole book. Do not stop short of an event the story turns on: where a chapter is one scene, take all of it, even past 25 verses.`;
   } else if (setup.start_kind === "passage") {
     const p = await passage(kjv, setup.subject);
     if (!p) throw new NothingToBuildFrom(`We could not find "${setup.subject}" in the Bible. Write it like John 3:16 or Romans 8.`);
@@ -130,16 +130,55 @@ export async function writeLesson(p: {
   const base = await passage(kjv, p.plan.scripture);
   if (!base) throw new Error(`The scripture for this week could not be found: ${p.plan.scripture}`);
   const plan = { ...p.plan, scripture: base.label };
-  const grounding = await within(groundStudy(p.db, base.ref.label, "passage"), 20_000, "");
+  const grounding = plainWords(await within(groundStudy(p.db, base.ref.label, "passage"), 20_000, ""));
 
   const draft = await askUntil(p.ask, lessonPrompt({ ...p, plan, grounding }), async (reply) => {
     const value = readLesson(jsonIn(reply));
-    return { value, problems: await wrongRefs(kjv, value) };
+    return { value, problems: [...await wrongRefs(kjv, value), ...studyTools(value)] };
   });
 
   const { blank_words, ...lesson } = draft;
-  const checked = (await enforceDoctrine(lesson as LessonContent, p.ask)).work;
+  const read = await proofread(p.ask, kjv, lesson as LessonContent, base.ref, p.week > 1 ? p.outline[p.week - 2] : undefined);
+  const checked = (await enforceDoctrine(read, p.ask)).work;
   return { content: fitMinutes(await settleScripture(kjv, checked, blank_words, base.ref), p.setup.minutes), plan };
+}
+
+const PROOF_SYSTEM = `You are the last reader of a Bible lesson before a teacher stands up with it. You have the passage in front of you. Find only real mistakes:
+- Something said to be in the story that the passage does not say, or says differently: who said or did a thing, to whom, when, how many, with what. (Example: "Boaz paid with silver" when no silver is mentioned.)
+- Another week's event or words given to the wrong person.
+- A sentence that is broken, garbled or missing a word.
+- A blank, marked [[like this]], whose answer is wrong.
+A picture the teacher plainly invites ("Picture a man who…"), an application, an opinion or a style you would not choose is not a mistake. Never touch the words of a verse. Do not add anything, and never change what is said about God, Jesus or salvation: if a sentence holds both that and a wrong story fact, put only the fact right and keep every other word.
+
+The lesson comes as numbered lines. Reply with one JSON object and nothing else, no working:
+- Nothing wrong: {"ok": true}
+- Otherwise: {"ok": false, "fixes": [{"line": 12, "original": "the one wrong sentence, copied exactly", "replacement": "the sentence put right, same voice and length"}]}
+Keep any [[double brackets]] in a sentence you change.`;
+
+// What a lesson says about God and salvation belongs to the doctrine check. A correction must keep every one of these words.
+const DOCTRINE_WORDS = /bapti[sz]|holy ghost|holy spirit|tongues|repent|remission|new birth|born again|acts 2:|manifest|godhead|the father\b|son of god|jesus|blood/gi;
+const doctrineIn = (t: string) => (t.toLowerCase().match(DOCTRINE_WORDS) ?? []).join("|");
+const blanksIn = (t: string) => (t.match(/\[\[/g) ?? []).length;
+
+/** Slips no lookup can catch. If this reading fails, the lesson goes on as it was: the checks that must pass come after it. */
+async function proofread(ask: Ask, kjv: Kjv, lesson: LessonContent, base: Ref, before?: PlannedWeek): Promise<LessonContent> {
+  const textOf = async (r: Ref) => {
+    const vs = (await kjv.chapter(r.book, r.chapter)).filter((v) => r.from === null || (v.verse >= r.from && v.verse <= (r.to ?? r.from)));
+    return `${labelOf(r)} (KJV)\n${vs.map((v) => `${v.verse} ${v.text}`).join("\n")}`;
+  };
+  try {
+    const last = before ? await passage(kjv, before.scripture) : null;
+    const out = structuredClone(lesson);
+    const lines = walkStrings(out).filter((l) => l.text.trim());
+    const reply = await ask(PROOF_SYSTEM, `THIS WEEK'S PASSAGE\n${await textOf(base)}\n\n${last ? `LAST WEEK'S PASSAGE\n${await textOf(last.ref)}\n\n` : ""}THE LESSON\n${
+      lines.map((l, i) => `[${i + 1}] ${l.text}`).join("\n\n")}`, "deep");
+    applyFixes(out, lines, readVerdict(reply).fixes.filter((f) =>
+      blanksIn(f.original) === blanksIn(f.replacement) && doctrineIn(f.original) === doctrineIn(f.replacement)));
+    return out;
+  } catch (e) {
+    console.warn("[study-writer] the proofreading was skipped:", e instanceof Error ? e.message : e);
+    return lesson;
+  }
 }
 
 async function wrongRefs(kjv: Kjv, lesson: LessonContent): Promise<string[]> {
@@ -150,11 +189,16 @@ async function wrongRefs(kjv: Kjv, lesson: LessonContent): Promise<string[]> {
   return [...bad].map((r) => `${r} does not exist in the KJV. Use a real reference or leave it out.`);
 }
 
+function studyTools(lesson: LessonContent): string[] {
+  const found = new Set(walkStrings(lesson).map((x) => toolTalk(x.text)).filter(Boolean));
+  return [...found].map((x) => `"${x}" is study-tool talk. Say what the word means in plain English, or leave it out.`);
+}
+
 /** After this, every reference in the lesson exists and every quotation with a reference is the KJV's own words. */
 export async function settleScripture(kjv: Kjv, lesson: LessonContent, blank: string[], base: Ref): Promise<LessonContent> {
   const fix = async (text: string): Promise<string> => {
-    let out = text;
-    for (const q of quotesWithRefs(text)) {
+    let out = curlyQuotes(text);
+    for (const q of quotesWithRefs(out)) {
       const verse = await kjv.text(q.ref);
       if (verse === null || quoteIsExact(q.quoted.replace(/\[\[|\]\]/g, ""), verse)) continue;
       // Not what the verse says. A short passage is put in as it is written; a long one is pointed to, not quoted.

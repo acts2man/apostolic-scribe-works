@@ -88,6 +88,21 @@ const setAt = (root: Json, path: string[], text: string) => {
   o[path[path.length - 1]] = text;
 };
 
+/** Puts each corrected sentence where the original stands. The number of them that were found and changed. */
+export function applyFixes(work: Json, lines: { path: string[]; text: string }[], fixes: Fix[]): number {
+  let done = 0;
+  for (const f of fixes) {
+    const l = lines[f.line - 1];
+    // The line number can be off by one; the sentence itself is what matters.
+    const hit = l?.text.includes(f.original) ? l : lines.find((x) => x.text.includes(f.original));
+    if (!hit) continue;
+    hit.text = hit.text.replace(f.original, () => f.replacement);
+    setAt(work, hit.path, hit.text);
+    done += 1;
+  }
+  return done;
+}
+
 /**
  * Returns the work with every violation repaired, or throws DoctrineError.
  * The first reading uses the fast model; once anything has been found, the deep model reads until it is clean.
@@ -104,15 +119,7 @@ export async function enforceDoctrine<T>(work: T, ask: Ask, rounds = 3): Promise
     const verdict = readVerdict(await ask(CHECK_SYSTEM, user, suspect || known.length ? "deep" : "fast"));
     if (verdict.ok && !known.length) return { work: out, repaired };
     suspect = true;
-    for (const f of verdict.fixes) {
-      const l = lines[f.line - 1];
-      // The line number can be off by one; the sentence itself is what matters.
-      const hit = l?.text.includes(f.original) ? l : lines.find((x) => x.text.includes(f.original));
-      if (!hit) continue;
-      hit.text = hit.text.replace(f.original, () => f.replacement);
-      setAt(out, hit.path, hit.text);
-      repaired += 1;
-    }
+    repaired += applyFixes(out, lines, verdict.fixes);
   }
   // The last round may have repaired the last thing wrong: read it once more before refusing.
   if (!detectDoctrinalViolations(out).length) {
@@ -122,17 +129,25 @@ export async function enforceDoctrine<T>(work: T, ask: Ask, rounds = 3): Promise
   throw new DoctrineError("The doctrine check could not be satisfied");
 }
 
-interface Fix { line: number; original: string; replacement: string }
-/** A reply that cannot be read counts as "not cleared", never as "fine". */
-function readVerdict(reply: string): { ok: boolean; fixes: Fix[] } {
-  try {
-    const t = reply.replace(/```(?:json)?/g, "");
-    const v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
-    const fixes = (Array.isArray(v.fixes) ? v.fixes : [])
-      .filter((f: Json) => typeof f?.original === "string" && f.original && typeof f?.replacement === "string" && f.original !== f.replacement)
-      .map((f: Json) => ({ line: Number(f.line), original: f.original, replacement: f.replacement }));
-    return { ok: v.ok === true && !fixes.length, fixes };
-  } catch {
-    return { ok: false, fixes: [] };
+export interface Fix { line: number; original: string; replacement: string }
+/** The last answer in a reply: a reader that thinks again gives a second one, and the second is the one it means. */
+function lastAnswer(reply: string): Json {
+  const t = reply.replace(/```(?:json)?/g, "");
+  for (const at of [...t.matchAll(/\{\s*"ok"/g)].map((m) => m.index ?? 0).reverse()) {
+    for (let end = t.lastIndexOf("}"); end > at; end = t.lastIndexOf("}", end - 1)) {
+      try {
+        return JSON.parse(t.slice(at, end + 1));
+      } catch { /* a shorter piece may be the whole answer */ }
+    }
   }
+  return null;
+}
+
+/** A reply that cannot be read counts as "not cleared", never as "fine". */
+export function readVerdict(reply: string): { ok: boolean; fixes: Fix[] } {
+  const v = lastAnswer(reply);
+  const fixes = (Array.isArray(v?.fixes) ? v.fixes : [])
+    .filter((f: Json) => typeof f?.original === "string" && f.original && typeof f?.replacement === "string" && f.original !== f.replacement)
+    .map((f: Json) => ({ line: Number(f.line), original: f.original, replacement: f.replacement }));
+  return { ok: v?.ok === true && !fixes.length, fixes };
 }
