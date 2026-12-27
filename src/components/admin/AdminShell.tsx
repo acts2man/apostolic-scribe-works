@@ -1,7 +1,7 @@
 import { NavLink, Outlet, Link } from "react-router-dom";
 import {
   LayoutDashboard, Users, BarChart3, DollarSign, KeyRound,
-  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle, LifeBuoy, Bot, Eye, Gift } from "lucide-react";
+  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle, LifeBuoy, Bot, Eye, Gift, Video } from "lucide-react";
 import { useAdminSupportUnread } from "@/hooks/useAiDeveloper";
 import { Suspense, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,7 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
     items: [
       { to: "/admin/users", label: "Users", icon: Users },
       { to: "/admin/referrals", label: "Affiliates", icon: Gift },
+      { to: "/admin/founders", label: "Founding testers", icon: Video },
       { to: "/admin/costs", label: "API Costs", icon: DollarSign },
       { to: "/admin/keys", label: "API Keys", icon: KeyRound },
       { to: "/admin/audit", label: "System Audit", icon: ShieldCheck },

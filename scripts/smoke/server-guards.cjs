@@ -17,6 +17,7 @@ const PUBLIC_OK = {
   "generate-interlinear": [400],   // reference data only; needs book + chapter
   "stripe-webhook": [400],         // refuses anything without a Stripe signature
   "start-checkout": [400],         // checkout-first: needs a plan and an email
+  "founder-invite": [404],         // founding tester invites: needs a real invitation code
   "finish-signup": [400],          // needs a real Stripe checkout session
 };
 // Never call these from a monitor: they send email or write a row on every call.
@@ -71,7 +72,7 @@ async function anonKey() {
   }
 
   // Tables: a visitor reads no member rows (a sample of the most sensitive ones).
-  for (const t of ["profiles", "sermons", "knowledge_base_entries", "victory_checkins", "victory_watches", "notes", "study_notes_v2", "subscriptions", "credit_balances", "credit_ledger", "support_tickets", "byo_plans", "voice_profiles", "benchmark_library", "contrastive_pairs", "impersonation_log", "referrals"]) {
+  for (const t of ["profiles", "sermons", "knowledge_base_entries", "victory_checkins", "victory_watches", "notes", "study_notes_v2", "subscriptions", "credit_balances", "credit_ledger", "support_tickets", "byo_plans", "voice_profiles", "benchmark_library", "contrastive_pairs", "impersonation_log", "referrals", "founder_invites"]) {
     const r = await fetch(`${URL_}/rest/v1/${t}?select=*&limit=1`, { headers: { apikey: anon, Authorization: `Bearer ${anon}` } });
     const d = await r.json().catch(() => null);
     check(`table ${t} gives a visitor no rows`, Array.isArray(d) ? d.length === 0 : r.status >= 400, `${r.status} ${JSON.stringify(d).slice(0, 100)}`);

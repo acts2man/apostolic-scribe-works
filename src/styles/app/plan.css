@@ -74,3 +74,15 @@
 .mos-promo .mos-promo-pack:disabled { opacity: .6; cursor: default; }
 .mos-promo .mos-promo-pack svg { width: 16px; height: 16px; color: #8a6a2c; }
 .mos-promo .mos-promo-pack span { font-family: "Cormorant Garamond", serif; font-size: 24px; font-weight: 500; }
+
+/* Founding testers (2026-12-27) */
+.mos-plan .mos-founder { border-color: var(--mx-lamp); display: grid; gap: 14px; justify-items: start; }
+.mos-plan .mos-founder .mos-plan-billing { margin: 0; }
+.mos-plan .mos-founder > * { margin-top: 0; }
+.mos-plan .mos-founder a { color: var(--mx-gold-text); text-decoration: underline; text-underline-offset: 3px; }
+.mos-plan .mos-founder-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14.5px; color: var(--mx-ink); }
+.mos-plan .mos-founder-list li { display: flex; gap: 10px; align-items: center; }
+.mos-plan .mos-founder-list svg { width: 15px; height: 15px; flex: none; color: var(--mx-gold-text); }
+.mos-plan .mos-founder-price { font-size: 15px; color: var(--mx-ink-2); }
+.mos-plan .mos-founder-price strong { font-family: "Cormorant Garamond", serif; font-size: 44px; font-weight: 500; line-height: 1; color: var(--mx-ink); margin-right: 4px; }
+.mos-plan .mos-founder-price s { color: var(--mx-ink-3); margin-left: 6px; }

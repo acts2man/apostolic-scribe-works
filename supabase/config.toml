@@ -108,3 +108,7 @@ verify_jwt = false
 # signature made with SEND_EMAIL_HOOK_SECRET instead.
 [functions.send-auth-email]
 verify_jwt = false
+
+# Invitation links: used signed out as well as in; the code (or the caller's own sign-in) is checked inside.
+[functions.founder-invite]
+verify_jwt = false

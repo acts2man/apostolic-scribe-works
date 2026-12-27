@@ -30,6 +30,8 @@ export interface PlanStatus {
   period_end: string | null;
   cancel_at_period_end: boolean;
   has_billing_account: boolean;
+  /** A lasting discount on the subscription (founding testers: 50). */
+  percent_off?: number;
 }
 
 export interface PlanPreview {
@@ -90,6 +92,7 @@ export function usePlanActions() {
       qc.invalidateQueries({ queryKey: ["plan-status"] }),
       qc.invalidateQueries({ queryKey: ["my-credits"] }),
       qc.invalidateQueries({ queryKey: ["my-account"] }),
+      qc.invalidateQueries({ queryKey: ["my-founder"] }),
     ]);
   }, [qc]);
 

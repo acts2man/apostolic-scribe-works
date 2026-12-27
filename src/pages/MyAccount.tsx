@@ -17,6 +17,9 @@ import { normalizePlan, VICTORY_ADDON, planMonthly, money as usd } from "@/data/
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 import { ByoPanel } from "@/components/account/ByoPanel";
 import { useByo } from "@/hooks/useByo";
+import { useFounder } from "@/hooks/useFounder";
+import { usePlanStatus } from "@/hooks/usePlanBilling";
+import { afterPercentOff } from "@/lib/founder";
 import { useCreditStatus } from "@/hooks/useCreditStatus";
 import { PlanSection } from "@/components/account/PlanSection";
 import { AccountPromo } from "@/components/account/AccountPromo";
@@ -108,6 +111,10 @@ export default function MyAccount() {
   const { data: credits } = useCredits();
   const status = useCreditStatus();
   const { data: byo } = useByo();
+  const { data: founder } = useFounder();
+  const { data: planStatus } = usePlanStatus();
+  // In the free month of a founding tester invite: nothing is billed and nothing renews.
+  const founderFree = !!founder?.free && !founder.subscribed;
   const TABS: readonly (readonly [Tab, string])[] = byo?.eligible ? [BASE_TABS[0], ["byo", "Own key"], ...BASE_TABS.slice(1)] : BASE_TABS;
   const renews = credits ? (credits.trial > 0 ? credits.trial_ends_at : credits.plan_period_end) : null;
   const limit = credits && !credits.exempt && !credits.unlimited ? credits.plan_allowance : 0;
@@ -189,7 +196,7 @@ export default function MyAccount() {
   const planKnown = livePlan !== null || !!sub;
   const planName = planKnown ? PLAN_LABELS[plan] ?? plan : "—";
   const victoryOn = !!(credits?.victory_addon ?? liveSub.victoryAddon ?? (sub as any)?.victory_addon);
-  const planPrice = planMonthly(plan, victoryOn) > 0 ? `${usd(planMonthly(plan, victoryOn))} / month${victoryOn ? ", with Walk in Victory" : ""}` : "Free";
+  const planPrice = planMonthly(plan, victoryOn) > 0 ? `${usd(afterPercentOff(planMonthly(plan, victoryOn), planStatus?.percent_off))} / month${victoryOn ? ", with Walk in Victory" : ""}` : "Free";
   // A dash, not a zero, when the counts could not be read.
   const count = (k: "sermons" | "studies" | "kb" | "jobs") => (data ? num(data.counts[k]) : "—");
   const shownName = profile?.display_name || "Minister";
@@ -205,7 +212,7 @@ export default function MyAccount() {
           <div className="mx-sledger">
             <div className="mx-fs">
               {/* On the free plan the price would only repeat the plan's name. */}
-              <Figure label="Plan" value={planName} sub={credits?.unlimited ? "exempt: not billed" : planMonthly(plan, victoryOn) > 0 ? planPrice : undefined} />
+              <Figure label="Plan" value={planName} sub={credits?.unlimited ? "exempt: not billed" : founderFree ? `free until ${date(founder?.free_until)}` : planMonthly(plan, victoryOn) > 0 ? planPrice : undefined} />
               <Figure
                 label="Credits left"
                 value={!credits ? "…" : credits.exempt || credits.unlimited ? "∞" : num(credits.total)}
@@ -215,7 +222,7 @@ export default function MyAccount() {
                 label="Billed to date"
                 // A failed read is not the same as nothing billed: show a dash, not $0.00.
                 value={billingLoading ? "…" : billingError ? "—" : billing?.total_paid != null ? money(billing.total_paid) : "$0.00"}
-                sub={sub?.current_period_end ? `Renews ${date(sub.current_period_end)}` : undefined}
+                sub={sub?.current_period_end && !founderFree ? `Renews ${date(sub.current_period_end)}` : undefined}
               />
             </div>
           </div>
@@ -246,7 +253,7 @@ export default function MyAccount() {
             <>
               <div className="mx-stcard">
                 {credits && !credits.exempt && status.visible && (
-                  <p className="mos-pages-acct-lead"><b>{num(status.total)}</b> {status.total === 1 ? "credit" : "credits"} left{renews ? <>, {credits.trial > 0 ? "trial ends" : "renews"} {date(renews)}</> : null}.</p>
+                  <p className="mos-pages-acct-lead"><b>{num(status.total)}</b> {status.total === 1 ? "credit" : "credits"} left{renews ? <>, {credits.trial > 0 ? "trial ends" : founderFree ? "free month ends" : "renews"} {date(renews)}</> : null}.</p>
                 )}
                 <div className="mos-pages-acct-period">
                   <h3>Where your credits went</h3>
@@ -489,7 +496,7 @@ export default function MyAccount() {
           )}
 
           {!credits?.exempt && !credits?.unlimited && (
-            <AccountPromo plan={plan} victory={victoryOn} showPlans={tab !== "plan"} viewingAs={!!isViewingAs} onChoose={choosePlan} />
+            <AccountPromo plan={plan} victory={victoryOn} showPlans={tab !== "plan" && !(founder && !founder.subscribed && (founder.free || founder.video))} viewingAs={!!isViewingAs} onChoose={choosePlan} />
           )}
         </div>
       </div>
