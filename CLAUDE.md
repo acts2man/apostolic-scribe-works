@@ -970,7 +970,7 @@ Metered as feature `ai_developer` with user_id null (owner cost). All switches s
 **Founding testers (owner, 2026-12-27).** Invited people get a plan free for 30 days with no card, give a video testimonial, then
 half price for life. Nothing on the public site changes. Admin → Founding testers (`AdminFounders`) holds one private single-use
 link per person (`/founder/<code>`, `FounderInvite.tsx`, function `founder-invite`), table `founder_invites` (RLS on, no policy;
-the browser sees only `my_founder()`). `redeem_founder_invite` sets the plan with no Stripe id and grants one month of the plan's
+the browser sees only `my_founder()`). An invite only ever makes a NEW account: a signed-in visitor is told so and offered Sign out. `redeem_founder_invite` sets the plan with no Stripe id and grants one month of the plan's
 normal credits (not exempt); pg_cron `end-founder-access` (hourly) returns them to Free after day 30 unless they subscribed. The half
 price opens only after an admin presses **Video received**. `create-checkout` decides it from the database: coupon
 `mos_founder_half_v1` (50% forever, our products only, made on first use, no promotion code), first payment when the free month ends,

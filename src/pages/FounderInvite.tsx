@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
@@ -16,14 +15,14 @@ interface Invite { name: string | null; plan: "believer" | "minister"; victory: 
 
 /**
  * /founder/:code — a founding tester's private, single-use invitation (owner, 2026-12-27).
- * Creates the account with the plan already on it: no card and no checkout. Nothing on the
- * public site links here.
+ * Creates a NEW account with the plan already on it: no card and no checkout. Nothing on the
+ * public site links here. Someone already signed in (Troy checking a link, say) is told whose
+ * account is open and cannot use the invitation up.
  */
 export default function FounderInvite() {
   const { code = "" } = useParams();
   const navigate = useNavigate();
-  const qc = useQueryClient();
-  const { user, loading: authLoading } = useAuth();
+  const { actualUser, loading: authLoading, signOut } = useAuth();
   const [invite, setInvite] = useState<Invite | null>(null);
   const [problem, setProblem] = useState<{ code?: string; message: string } | null>(null);
   const [name, setName] = useState("");
@@ -46,24 +45,17 @@ export default function FounderInvite() {
   const accept = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!user) {
-      if (!name.trim()) return setError({ message: "Please enter your name." });
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError({ message: "Please enter a valid email address." });
-      if (password.length < 8) return setError({ message: "Choose a password of at least 8 characters." });
-    }
+    if (!name.trim()) return setError({ message: "Please enter your name." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError({ message: "Please enter a valid email address." });
+    if (password.length < 8) return setError({ message: "Choose a password of at least 8 characters." });
     setBusy(true);
     const { data, error: err } = await invokeEdgeFunction("founder-invite",
-      user ? { action: "redeem", code } : { action: "redeem", code, name: name.trim(), email: email.trim(), password }, TIMEOUT.INTERACTIVE);
+      { action: "redeem", code, name: name.trim(), email: email.trim(), password }, TIMEOUT.INTERACTIVE);
     if (!data) {
       setBusy(false);
       return setError({ code: err?.code, message: err?.message ?? "Something went wrong. Please try again." });
     }
     clearPlanChoice();
-    if (user) {
-      await qc.invalidateQueries();
-      navigate("/dashboard", { replace: true });
-      return;
-    }
     const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     if (signInError) { navigate("/auth", { replace: true, state: { returnTo: "/onboarding" } }); return; }
     navigate("/onboarding", { replace: true });
@@ -110,31 +102,36 @@ export default function FounderInvite() {
               </ul>
             </div>
 
-            <form className="s-co-card" onSubmit={accept} noValidate>
-              <div className="s-co-card-head"><strong>{planLabel(invite.plan)}</strong><span><b>$0</b> for {invite.free_days} days</span></div>
-              <p className="s-co-trialline"><b>No card needed.</b> {fmtCredits(plan!.credits + (invite.victory ? VICTORY_ADDON.credits : 0))} credits to use{invite.victory ? ", with Walk in Victory included" : ""}.</p>
-              {user ? (
-                <p className="s-co-who">Signed in as <b>{user.email}</b>. Your free {invite.free_days} days will be added to this account.</p>
-              ) : (
+            {/* `busy` keeps this away while a new tester's own sign-in completes. */}
+            {actualUser && !busy ? (
+              <div className="s-co-card">
+                <div className="s-co-card-head"><strong>This invitation is for a new account</strong></div>
+                <p className="s-co-who">You are signed in as <b>{actualUser.email}</b>. The invitation has not been used, and your account has not changed.</p>
+                <p className="s-co-fine">Is it yours? Sign out, and the form to create your new account will appear here.</p>
+                <button className="s-btn lamp wide" type="button" onClick={() => signOut()}>Sign out and create a new account <ArrowRight /></button>
+                <p className="s-co-fine">Only checking the link? Leave this page and send the link as it is. <Link to="/dashboard">Back to my account</Link></p>
+              </div>
+            ) : (
+              <form className="s-co-card" onSubmit={accept} noValidate>
+                <div className="s-co-card-head"><strong>{planLabel(invite.plan)}</strong><span><b>$0</b> for {invite.free_days} days</span></div>
+                <p className="s-co-trialline"><b>No card needed.</b> {fmtCredits(plan!.credits + (invite.victory ? VICTORY_ADDON.credits : 0))} credits to use{invite.victory ? ", with Walk in Victory included" : ""}.</p>
                 <div className="s-co-fields">
                   <label><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} /></label>
                   <label><span>Email</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" /></label>
                   <label><span>Choose a password</span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} /></label>
                   <p className="s-co-fine">At least 8 characters. Check your email address carefully: it is how you sign in.</p>
                 </div>
-              )}
-              {error && (
-                <p className="s-co-err" role="alert">
-                  {error.message}{" "}
-                  {error.code === "account_exists" && <Link to="/auth" state={{ returnTo: `/founder/${code}` }}>Sign in</Link>}
-                  {error.code === "has_plan" && <Link to="/account?tab=plan">See your plan</Link>}
-                </p>
-              )}
-              <button className="s-btn lamp wide" type="submit" disabled={busy || authLoading}>
-                {busy ? <><Loader2 className="animate-spin" /> Setting up your account</> : <>Start my free {invite.free_days} days <ArrowRight /></>}
-              </button>
-              <p className="s-co-fine">This invitation is for you alone and works once. By starting you agree to the <Link to="/terms">terms</Link> and <Link to="/privacy">privacy policy</Link>.</p>
-            </form>
+                {error && (
+                  <p className="s-co-err" role="alert">
+                    {error.message}
+                  </p>
+                )}
+                <button className="s-btn lamp wide" type="submit" disabled={busy || authLoading}>
+                  {busy ? <><Loader2 className="animate-spin" /> Setting up your account</> : <>Create my account <ArrowRight /></>}
+                </button>
+                <p className="s-co-fine">This invitation is for you alone and works once. By starting you agree to the <Link to="/terms">terms</Link> and <Link to="/privacy">privacy policy</Link>.</p>
+              </form>
+            )}
           </div>
         )}
       </section>

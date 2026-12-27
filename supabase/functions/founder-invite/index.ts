@@ -2,14 +2,13 @@
 // opens one plan free for 30 days with no card and no checkout.
 //
 //   lookup {code}                          what the link gives, or why it can't be used
-//   redeem {code}            signed in     put the free month on the caller's own account
-//   redeem {code, name, email, password}   create the account, then the same
+//   redeem {code, name, email, password}   create a new account with the free month on it
 //
 // The code is the proof of invitation. An email that already has an account is never taken
-// over: that person signs in and opens the link again. The account's email is marked
-// confirmed, as finish-signup does, because the link went to a person the owner chose.
+// over, and nobody can put the invitation on an account that already exists (owner,
+// 2026-12-27: he opened a link signed in as himself and was offered it). The new account's
+// email is marked confirmed, as finish-signup does: the link went to a person he chose.
 
-import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { admin, findUserIdByEmail, log } from "../_shared/stripe-sync.ts";
 
@@ -68,23 +67,13 @@ Deno.serve(async (req) => {
       return data as { ok: boolean; reason?: string; plan?: string; victory?: boolean; free_until?: string };
     };
 
-    // No email in the request: the caller is signed in and wants it on their own account.
-    if (!body?.email) {
-      const caller = await requireUser(req, cors);
-      if (!caller.ok) return caller.response;
-      const r = await redeem(caller.userId as string);
-      if (!r.ok) return because(r.reason ?? "");
-      log("founder invite used", { user: caller.userId, plan: r.plan });
-      return json(r);
-    }
-
-    const email = String(body.email).trim().toLowerCase().slice(0, 254);
+    const email = String(body?.email ?? "").trim().toLowerCase().slice(0, 254);
     const name = String(body?.name ?? "").trim().slice(0, 120);
     const password = String(body?.password ?? "");
     if (!name) return refuse(400, "bad_name", "Please enter your name.");
     if (!EMAIL.test(email)) return refuse(400, "bad_email", "Please enter a valid email address.");
     if (password.length < 8) return refuse(400, "weak_password", "Choose a password of at least 8 characters.");
-    const exists = () => refuse(409, "account_exists", "There is already an account with this email. Sign in, then open your invitation link again.");
+    const exists = () => refuse(409, "account_exists", "There is already an account with this email, and this invitation starts a new one. Please use a different email address, or ask the person who invited you.");
     if (await findUserIdByEmail(db, email)) return exists();
 
     const { data: created, error } = await db.auth.admin.createUser({
