@@ -46,7 +46,7 @@
 .mx-nbody.mos-preach-doc { font-size: calc(20px * var(--mx-rsc) * var(--mos-preach-zoom, 1)); caret-color: var(--mx-gold); }
 .mos-preach-doc > :first-child { margin-top: 0; }
 .mos-preach-doc strong, .mos-preach-doc b { font-weight: 700; }
-.mos-preach-doc mark { background: color-mix(in srgb, var(--mx-gold-2) 42%, transparent); color: inherit; padding: 0 .08em; }
+.mos-preach-doc mark { background: #ffe95c8c; color: inherit; padding: 0 .08em; }
 .mos-preach-doc ul { list-style: disc; } .mos-preach-doc ol { list-style: decimal; }
 .mos-preach-doc li p { margin-bottom: .2em; }
 .mos-preach-doc p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--mx-ink-3); opacity: .7; }
@@ -86,7 +86,7 @@
 .mos-preach.mx-rpage .mx-rbody > :first-child { margin-top: 0; }
 .mos-preach.mx-rpage .mx-rbody ul { list-style: disc; } .mos-preach.mx-rpage .mx-rbody ol { list-style: decimal; }
 .mos-preach.mx-rpage .mx-rbody hr { border: 0; border-top: 1px solid var(--mx-line); margin: 1.4em 0; }
-.mos-preach.mx-rpage .mx-rbody mark { background: color-mix(in srgb, var(--mx-gold-2) 42%, transparent); color: inherit; padding: 0 .08em; }
+.mos-preach.mx-rpage .mx-rbody mark { background: #ffe95c8c; color: inherit; padding: 0 .08em; }
 .mos-preach .mx-rnav { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 
 /* ── The inline preach view (sits inside a panel, not full screen) ── */
@@ -151,7 +151,7 @@
 .mos-preach-pl .mx-pl-text hr { border: 0; border-top: 1px solid var(--mx-pl); margin: .9em 0; }
 /* The rule the editor puts under the anchor statement is page furniture, not a place to read from. */
 .mos-preach-pl .mx-pl-text > h1:first-child + p + hr { display: none; }
-.mos-preach-pl .mx-pl-text mark { background: color-mix(in srgb, var(--mx-pa) 20%, transparent); color: inherit; border-radius: 3px; padding: 0 .12em; }
+.mos-preach-pl .mx-pl-text mark { background: #ffe95c40; color: inherit; border-radius: 3px; padding: 0 .12em; }
 .mos-preach-pl .mx-pl-text strong, .mos-preach-pl .mx-pl-text b { font-weight: 700; }
 .mos-preach-w { color: var(--mx-pd); transition: color .35s; cursor: pointer; }
 .mos-preach-w.is-line { color: var(--mx-pt); }

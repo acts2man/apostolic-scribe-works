@@ -486,6 +486,15 @@ falls back to the pipeline. It does not read the voice report (`voice_profiles`)
 report what messages are built from. The builder's "Remember this going forward" (`PromotePanel`) is only in the
 unrouted `SermonOutput`/`LiveVoiceCoach`, so do not claim it either; standing rules are typed in the Knowledge Base.
 
+**My bold & highlight (owner, 2026-12-27).** A switch at the top of the Message Builder's manuscript (and per section in its
+three-dot menu) puts the preacher's OWN bold, yellow highlight and italics on the whole message. Shown only where
+`voice_profiles.emphasis_style` is filled (`{examples}`: his manuscripts as he marked them, set by SQL, never in the repo; Troy only so
+far). `apply-emphasis` (`withCredits` `sermon_style`, 0 credits, about 9 cents of Sonnet a message) returns only marks on numbered
+lines, never text; `src/lib/emphasis.ts` wraps words already on the page, compares the text before and after, and caps the
+highlight at about 4.5% of the words. `DraftSection.emphasis.before` is the HTML without the marks, so the switch comes off cleanly;
+anything that replaces a section's words uses `withNewContent` (DraftCanvas) so unchanged lines keep their marks. "Copy to
+clipboard" carries the formatting to Word. Highlights are yellow everywhere. Test: `src/test/emphasis.test.ts`.
+
 **Credits ×10 and yearly plans (owner, 2026-12-19).** Every credit number was multiplied by 10 at once (migration
 `20261219040000_credits_x10_yearly.sql`, guarded by `credit_settings.credit_scale = 10` so it never runs twice): one credit
 now covers up to **$0.005** of AI cost (was $0.05). Believer 1,500 / Minister 3,500 a month, Walk in Victory +500, trial 750,

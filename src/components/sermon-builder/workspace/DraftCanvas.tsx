@@ -1,11 +1,13 @@
 import { useState, useCallback, useEffect, useReducer } from "react";
 import type { Editor } from "@tiptap/react";
-import { Plus, ChevronDown, ChevronUp, Highlighter, List, ListOrdered, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Plus, ChevronDown, ChevronUp, Highlighter, List, ListOrdered, MoreHorizontal, PenLine, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import SectionRichEditor from "./SectionRichEditor";
 import BuilderSheet from "../BuilderSheet";
+import { carryEmphasis } from "@/lib/emphasis";
+import { isStyled, useEmphasisStyle } from "@/hooks/useEmphasisStyle";
 
 export interface DraftSection {
   id: string;
@@ -19,6 +21,8 @@ export interface DraftSection {
   contentHtml?: string;
   visible: boolean;
   suppressed?: boolean;
+  /** Set while the preacher's own bold and highlight are on: the section's HTML without them, so they can come off again. */
+  emphasis?: { before: string };
 }
 
 const ALL_SECTIONS: Omit<DraftSection, "content">[] = [
@@ -100,6 +104,15 @@ function plainToHtml(plain: string): string {
   });
 
   return html.filter(Boolean).join("");
+}
+
+/** A section's rich text: the durable HTML, or its plain content on first render. */
+export const sectionHtml = (s: DraftSection): string => s.contentHtml || (s.content ? plainToHtml(s.content) : "");
+
+/** Replace a section's words. Where the preacher's own bold and highlight are on, the lines that did not change keep them. */
+export function withNewContent(s: DraftSection, content: string): DraftSection {
+  const contentHtml = isStyled(s) ? carryEmphasis(s.contentHtml!, plainToHtml(content)) : "";
+  return { ...s, content, contentHtml, visible: true, suppressed: false };
 }
 
 export function initSectionsFromSermon(
@@ -282,6 +295,7 @@ export default function DraftCanvas({
   const keepTitle = () => { onTitleChange(titleDraft); setEditingTitle(false); };
   const cancelTitle = () => { setTitleDraft(title); setEditingTitle(false); };
 
+  const style = useEmphasisStyle(sections, onSectionsChange);
   const visibleSections = sections.filter(s => s.visible);
   const hiddenSections = sections.filter(s => !s.visible);
   const hasContent = sections.some(s => (s.contentHtml || s.content).trim().length > 0);
@@ -325,6 +339,28 @@ export default function DraftCanvas({
           <span className="mx-tagp mx-q">{visibleSections.length}/{sections.length} sections</span>
         )}
       </div>
+
+      {style.available && hasContent && !isTyping && (
+        <div className="mos-emph" aria-busy={style.working || undefined}>
+          <label className="mos-emph-sw" title="Bold, highlight and italics, marked the way you mark your own manuscripts">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={style.on || style.working}
+              disabled={style.working}
+              onChange={(e) => { if (e.target.checked) void style.put(); else style.takeOff(); }}
+            />
+            <span className="mos-emph-track" aria-hidden="true"><i /></span>
+            <span>My bold &amp; highlight</span>
+          </label>
+          <span className="mos-emph-note" role="status">
+            {style.working ? "Marking your message…" : null}
+          </span>
+          {!style.working && style.behind.length > 0 && (
+            <button type="button" className="mos-emph-new" onClick={() => void style.put(style.behind)}>Mark the rest</button>
+          )}
+        </div>
+      )}
 
       {editingTitle ? (
         <>
@@ -429,6 +465,19 @@ export default function DraftCanvas({
                   <Pencil />Edit with Assistant
                 </button>
               )}
+              {style.available && (
+                <button
+                  type="button"
+                  className="mx-mi"
+                  disabled={style.working}
+                  onClick={() => {
+                    setMenuFor(null);
+                    if (isStyled(menuSection)) style.takeOff([menuSection.id]); else void style.put([menuSection.id]);
+                  }}
+                >
+                  <PenLine />{isStyled(menuSection) ? "Take off my bold & highlight" : "Add my bold & highlight"}<small>This section only</small>
+                </button>
+              )}
               <button type="button" className="mx-mi" disabled={menuIndex === 0} onClick={() => moveSection(menuSection.id, -1)}>
                 <ChevronUp strokeWidth={2} />Move up
               </button>
@@ -462,7 +511,7 @@ interface SectionBlockProps {
 
 function SectionBlock({ section, number, waiting, onContentChange, onOpenMenu, onAskAssistant, onEditorFocus, isActive }: SectionBlockProps) {
   // Editor seed: prefer durable HTML; fall back to plain text converted to HTML.
-  const seedHtml = section.contentHtml || (section.content ? plainToHtml(section.content) : "");
+  const seedHtml = sectionHtml(section);
 
   return (
     <section className={cn("mx-bsec", waiting && "mx-wait", isActive && "mos-builder-editing")} data-sec={section.id} id={`bsec-${section.id}`}>

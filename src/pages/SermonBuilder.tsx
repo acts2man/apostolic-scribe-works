@@ -15,7 +15,9 @@ import {
   BuildCard, DeleteMessageSheet, HandoffBanner, MoreSheet, RecentMessages, StartIntro, writtenSections,
 } from "@/components/sermon-builder/BuilderParts";
 import ManuscriptEditor from "@/components/manuscript/ManuscriptEditor";
-import DraftCanvas, { initSectionsFromSermon, type DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
+import { clipboardHtml } from "@/lib/emphasis";
+import { safeHtml } from "@/lib/safeHtml";
+import DraftCanvas, { initSectionsFromSermon, sectionHtml, withNewContent, type DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 import { useSermonGeneration, dismissSermonJob, type GeneratedSermon } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useProfile } from "@/hooks/useProfile";
@@ -902,7 +904,7 @@ export default function SermonBuilder() {
   const handleSendToSection = useCallback((sectionId: string, content: string) => {
     setDraftSections(prev =>
       prev.map(s => s.id === sectionId
-        ? { ...s, content, contentHtml: "", visible: true, suppressed: false }
+        ? withNewContent(s, content)
         : s
       )
     );
@@ -1062,7 +1064,7 @@ export default function SermonBuilder() {
       prev.map(s => {
         const newContent = sectionMap[s.id];
         if (!newContent) return s;
-        return { ...s, content: newContent, contentHtml: "", visible: true, suppressed: false };
+        return withNewContent(s, newContent);
       })
     );
   }, []);
@@ -1304,13 +1306,29 @@ export default function SermonBuilder() {
     setPreachOverlayOpen(true);
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!sermon) return;
-    const text = writtenSections(draftSections)
+    const parts = writtenSections(draftSections);
+    const text = parts
       .map((s) => `${s.label.toUpperCase()}\n\n${s.content}`)
       .join("\n\n---\n\n");
-    navigator.clipboard.writeText(text);
-    toast.success("Message copied");
+    try {
+      // With its bold, highlight and italics, for Word or Google Docs; the plain text goes along for anywhere else.
+      const html = clipboardHtml(draftTitle || sermon.title || "", parts.map((s) => ({ label: s.label, html: safeHtml(sectionHtml(s)) })));
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" }),
+      })]);
+      toast.success("Message copied");
+    } catch {
+      // A browser that cannot copy formatting still copies the words.
+      try {
+        await navigator.clipboard.writeText(text);
+        toast.success("Message copied");
+      } catch {
+        toast.error("The message could not be copied. Please try again.");
+      }
+    }
   };
 
   const handleShare = async () => {
