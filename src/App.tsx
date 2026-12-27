@@ -26,6 +26,7 @@ const StudyTools = lazyPage(() => import("./pages/StudyTools"), WARM);
 const StudyEngine = lazyPage(() => import("./pages/StudyEngine"), WARM);
 const StudyBuilder = lazyPage(() => import("./pages/StudyBuilder"));
 const StudyBuilderStudy = lazyPage(() => import("./pages/StudyBuilderStudy"));
+const StudyBuilderSample = lazyPage(() => import("./pages/StudyBuilderSample"));
 const KnowledgeBase = lazyPage(() => import("./pages/KnowledgeBase"));
 const ApostolicLibrary = lazyPage(() => import("./pages/ApostolicLibrary"));
 const TopicsIdeas = lazyPage(() => import("./pages/TopicsIdeas"));
@@ -175,6 +176,7 @@ const App = () => {
               <Route path="/study/getting-started" element={<StudyGettingStarted />} />
               <Route path="/study-engine" element={<StudyEngine />} />
               <Route path="/study-builder" element={<StudyBuilder />} />
+              <Route path="/study-builder/sample/:slug" element={<StudyBuilderSample />} />
               <Route path="/study-builder/:id" element={<StudyBuilderStudy />} />
               <Route path="/knowledge" element={<KnowledgeBase />} />
               {/* Voice Profile was folded into the Knowledge Base on 2026-12-12.

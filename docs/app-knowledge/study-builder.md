@@ -10,6 +10,9 @@ Study → Study Builder (`/study-builder`), on Believer and Minister. Free membe
 4. **The lesson.** Teacher's guide and Student handout are two views of one lesson, so they always match. Edit changes any line. In a "Fill in the blanks" line, tapping a word makes it a blank or turns it back; the teacher's guide keeps the answer.
 5. **Print or download.** One week or the whole series; the teacher's guide, the handout, or both. The switch "Fill in the blanks" prints the handout with or without blanks.
 
+## Sample studies
+The start page has a Sample studies row (and a "See a finished study first" link at the top): Who Is Jesus?, Standing in the Evil Day, and Joseph: Faithful When No One Sees, two weeks each. Any member with the Study Builder can open one, read both papers, and print or download them with their own church name, for no credits. Samples cannot be edited. "Make one like this" fills in the setup with the sample's subject and choices, at 4 weeks; the member can change anything before building, and Undo brings back what they had typed. Building from it costs the usual credits.
+
 ## What it costs
 Outline 20 credits; each week 25. One lesson is 45 in all, 4 weeks 120, 6 weeks 170, 8 weeks 220. Rewriting a week is 25. Editing, printing and downloading are free. A week that cannot be written returns its 25 credits by itself.
 

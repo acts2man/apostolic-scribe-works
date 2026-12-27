@@ -422,6 +422,8 @@ page showed nothing until all five tabs finished (~78 s). Now:
   exist is dropped). Output carries no denominational label.
 - PDFs are drawn in the browser by `lib/studyPaper.ts` (jsPDF, fonts in `src/assets/fonts`), handouts never over two pages, with
   "Made with MinistryOS" at the foot (owner). Word download is planned for a second release.
+- Sample studies (owner, 2026-12-27): `src/data/sampleStudies/` (static, no database or credits), page `/study-builder/sample/:slug`,
+  read-only, free PDF, "Make one like this" fills the setup. They were proofread by hand against the KJV; proofread any new one too.
 
 **Tutorial videos (2026-12-14).** `scripts/tutorials/` makes narrated walkthrough videos of the app (not part of
 the live app). Steps are scripted per tutorial (`guided.cjs` = Study Engine · Guided Study); `voice.cjs` makes the

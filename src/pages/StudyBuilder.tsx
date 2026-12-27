@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { SAMPLE_STUDIES } from "@/data/sampleStudies";
 import { useBibleStudies, useBibleStudyActions, type StudyListItem } from "@/hooks/useBibleStudies";
 import { useProfile } from "@/hooks/useProfile";
 import { displayError } from "@/lib/edgeFunctionError";
@@ -31,6 +32,7 @@ export default function StudyBuilder() {
   const { user } = useAuth();
   const { profile } = useProfile();
   const navigate = useNavigate();
+  const location = useLocation();
   const qc = useQueryClient();
   const studies = useBibleStudies();
   const draftKey = `${DRAFT}:${user?.id ?? ""}`;
@@ -60,6 +62,28 @@ export default function StudyBuilder() {
     t.style.height = "auto";
     t.style.height = `${Math.min(t.scrollHeight + 2, 200)}px`;
   }, [d.subject, building]);
+
+  // "Make one like this" fills the setup in. Whatever they had typed can be brought back.
+  const like = (slug: string) => {
+    const s = SAMPLE_STUDIES.find((x) => x.slug === slug);
+    if (!s) return;
+    const before = d;
+    setD({ start: s.start_kind, subject: s.subject, weeks: EMPTY.weeks, audience: s.audience, minutes: s.minutes, flow: s.flow, direction: s.direction });
+    document.getElementById("main-content")?.scrollTo({ top: 0 });
+    const typed = !!(before.subject.trim() || before.direction.trim());
+    toast.success("The setup is filled in", {
+      id: "sample-setup", description: "Change the subject, the length or anything else, then build the outline.", duration: 9000,
+      action: typed ? { label: "Undo", onClick: () => setD(before) } : undefined,
+    });
+  };
+  const wanted = (location.state as { like?: string } | null)?.like;
+  useEffect(() => {
+    if (!wanted) return;
+    like(wanted);
+    navigate(".", { replace: true, state: null });
+    // Once for each press on a sample's page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted]);
 
   const build = async () => {
     if (building) return;
@@ -101,12 +125,37 @@ export default function StudyBuilder() {
     );
   }
 
+  const samples = (
+    <section className="sb-mine" id="sample-studies">
+      <div className="mx-sechead"><h2 className="mx-sec">Sample studies</h2></div>
+      <p className="sb-sample-say">Finished studies to read, print and teach. They never use credits.</p>
+      <ul className="sb-samples">
+        {SAMPLE_STUDIES.map((s) => (
+          <li key={s.slug}>
+            <Link to={`/study-builder/sample/${s.slug}`}>
+              <span className="mx-label">{AUDIENCE_LABEL[s.audience]} · {weeksLabel(s.lessons)}</span>
+              <strong>{s.title}</strong>
+              <em>{s.scripture}</em>
+              <span className="sb-sample-t">{s.subtitle}</span>
+            </Link>
+            <div>
+              <Link to={`/study-builder/sample/${s.slug}`} aria-label={`Open ${s.title}`}>Open it</Link>
+              <button type="button" onClick={() => like(s.slug)} aria-label={`Make one like ${s.title}`}>Make one like this</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const none = !studies.isLoading && !studies.error && !studies.data?.length;
+
   return (
     <div className="mx mx-main sb">
       <header className="sb-top">
         <p className="mx-eyebrow">Study Builder</p>
         <h1 className="mx-greet">Create your own <em>Bible study</em></h1>
         <p className="mx-lede">Say what your class is about and approve the outline. Every lesson comes as a teacher’s guide and a matching handout, ready to print.</p>
+        <button type="button" className="sb-see" onClick={() => document.getElementById("sample-studies")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>See a finished study first <ArrowRight /></button>
       </header>
 
       <div className="sb-grid">
@@ -176,6 +225,7 @@ export default function StudyBuilder() {
         </aside>
       </div>
 
+      {none && samples}
       <section className="sb-mine">
         <div className="mx-sechead"><h2 className="mx-sec">Your studies</h2></div>
         {studies.error ? <LoadFailed variant="inline" what="your Bible studies" error={studies.error} onRetry={() => void studies.refetch()} />
@@ -183,6 +233,7 @@ export default function StudyBuilder() {
             : studies.data?.length ? <StudyList items={studies.data} />
               : <p className="sb-none">Every study you build is kept here, ready to change, print or teach again.</p>}
       </section>
+      {!none && samples}
     </div>
   );
 }
