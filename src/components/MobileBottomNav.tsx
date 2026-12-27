@@ -9,6 +9,7 @@ import {
   Brain,
   BookMarked,
   FileText,
+  NotebookPen,
   Settings,
   LogOut,
   DoorOpen,
@@ -168,7 +169,7 @@ export default function MobileBottomNav() {
 
   // Level 1 is the three pillars. Home goes straight there; the others raise a
   // menu of that pillar's tools, so nothing is more than two taps away.
-  const inStudy = isPathMatch("/bible", "/study-engine", "/study", "/notes");
+  const inStudy = isPathMatch("/bible", "/study-engine", "/study-builder", "/study", "/notes");
   const inPreach = isPathMatch("/sermons", "/message-builder", "/messages", "/knowledge");
   const inWalk = isPathMatch("/victory");
   const level1Tabs: TabItem[] = [
@@ -186,6 +187,7 @@ export default function MobileBottomNav() {
       { icon: Compass, title: "Getting started", sub: "Two short videos, and how to study here", url: "/study/getting-started", go: to("/study/getting-started") },
       { icon: BookOpen, title: "Bible Reader", sub: "Read, with the map and the Greek beside you", url: "/bible", go: to("/bible", "bible") },
       { icon: Zap, title: "Study Engine", sub: "Follow a verse, a word or a theme all the way down", url: "/study-engine", go: to("/study-engine", "study") },
+      { icon: NotebookPen, title: "Study Builder", sub: "Create your own Bible study, with handouts", url: "/study-builder", go: to("/study-builder") },
       { icon: Compass, title: "Verse Reference", sub: "Cross-references, translations, word chains", url: "/study", go: to("/study") },
       { icon: FileText, title: "Notes & Workspace", sub: "Keep the thoughts worth coming back to", url: "/notes", go: to("/notes") },
     ] },

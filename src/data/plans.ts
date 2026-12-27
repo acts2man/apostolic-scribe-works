@@ -47,6 +47,7 @@ export const PLANS: Plan[] = [
       "7-day free trial",
       "Everything in Free",
       "The Study Engine: every mode and style",
+      "The Study Builder: your own Bible study, with printable handouts",
       "The study assistant and Reader tools",
       "Enough credits for about 25 full studies a month",
     ],
@@ -78,6 +79,8 @@ export const PACKS = [
 export const CREDIT_COSTS: [string, string][] = [
   ["Sermon draft", "40 to 160, by complexity and voice reference"],
   ["Full study (all tabs)", "60"],
+  ["Study Builder outline", "20"],
+  ["Study Builder lesson, each week", "25"],
   ["Sermon Assistant message", "30"],
   ["Voice profile analysis", "60"],
   ["Study assistant, Michael, Reader tools", "10 a message"],

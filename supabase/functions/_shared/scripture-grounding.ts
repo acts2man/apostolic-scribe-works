@@ -85,7 +85,7 @@ const clip = (s: unknown, n: number) => {
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 };
 
-async function versesOf(db: Client, ref: Ref, cap = 60): Promise<Array<{ verse: number; text: string }>> {
+export async function versesOf(db: Client, ref: Ref, cap = 60): Promise<Array<{ verse: number; text: string }>> {
   let q = db.from("verses").select("verse, text_kjv").eq("book", ref.book).eq("chapter", ref.chapter);
   if (ref.from !== null) q = q.gte("verse", ref.from).lte("verse", ref.to ?? ref.from);
   const { data } = await q.order("verse", { ascending: true }).limit(cap);

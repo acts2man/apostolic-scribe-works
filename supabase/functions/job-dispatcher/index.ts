@@ -78,6 +78,27 @@ serve(async (req) => {
       );
     }
 
+    // Study Builder: one job writes one week, and the week must be the caller's own.
+    if (job_type === "study_lesson") {
+      const lessonId = String(input_payload?.lesson_id ?? "");
+      const { data: lesson } = /^[0-9a-f-]{36}$/i.test(lessonId)
+        ? await createClient(supabaseUrl, supabaseServiceKey).from("bible_study_lessons")
+          .select("id, title, scripture, main_point").eq("id", lessonId).eq("user_id", user.id).maybeSingle()
+        : { data: null };
+      if (!lesson) {
+        return new Response(
+          JSON.stringify({ error: "That week could not be found. Please reload the page.", code: "not_found" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      if (!lesson.title.trim() || !lesson.scripture.trim()) {
+        return new Response(
+          JSON.stringify({ error: "Give this week a title and a scripture first.", code: "nothing_entered" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+    }
+
     // One price covers one job, so what goes into it has a ceiling. The largest real one so far was
     // about 43,000 characters; this leaves room for several times that.
     if (JSON.stringify(input_payload ?? {}).length > 250_000) {
@@ -183,6 +204,30 @@ serve(async (req) => {
       );
     }
 
+    // Take the week before charging for it, so two presses (or two tabs) can never write it twice. A week
+    // left "writing" by something that died is free again after ten minutes.
+    let release: (() => Promise<void>) | null = null;
+    if (job_type === "study_lesson") {
+      const stale = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const { data: before } = await supabase.from("bible_study_lessons")
+        .select("status, content").eq("id", payload.lesson_id).eq("user_id", user.id).single();
+      const { data: taken } = await supabase.from("bible_study_lessons")
+        .update({ status: "writing", job_id: null })
+        .eq("id", payload.lesson_id).eq("user_id", user.id)
+        .or(`status.neq.writing,updated_at.lt.${stale}`)
+        .select("id");
+      if (!taken?.length) {
+        return new Response(
+          JSON.stringify({ error: "This week is already being written.", code: "already_running" }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      const was = before?.status === "writing" ? (before?.content ? "ready" : "failed") : before?.status ?? "planned";
+      release = async () => {
+        await supabase.from("bible_study_lessons").update({ status: was }).eq("id", payload.lesson_id).eq("user_id", user.id);
+      };
+    }
+
     // Create the job record instantly
     const { data: job, error: jobError } = await supabase
       .from("ai_jobs")
@@ -194,6 +239,8 @@ serve(async (req) => {
       })
       .select()
       .single();
+
+    if ((jobError || !job) && release) await release();
 
     // Refused for credits, plan or pace: say so the way every other tool does (see _shared/credits.ts).
     if (jobError?.code === "P0001") {
@@ -208,6 +255,17 @@ serve(async (req) => {
       throw new Error(
         `Failed to create job: ${jobError?.message}`
       );
+    }
+
+    if (job_type === "study_lesson") {
+      const { error: linkError } = await supabase.from("bible_study_lessons")
+        .update({ job_id: job.id }).eq("id", payload.lesson_id).eq("user_id", user.id);
+      if (linkError) {
+        // Without the link nothing could put this week back if the job died: stop now, which refunds it.
+        await supabase.from("ai_jobs").update({ status: "failed", error_message: "This could not be started. Please try again." }).eq("id", job.id);
+        await release?.();
+        throw new Error(`Could not link the lesson to its job: ${linkError.message}`);
+      }
     }
 
     // Create pending section records based on job type
@@ -308,6 +366,8 @@ function getSectionsForJobType(jobType: string): string[] {
         "prophetic_build",
         "altar_call",
       ];
+    case "study_lesson":
+      return ["lesson"];
     default:
       return [];
   }

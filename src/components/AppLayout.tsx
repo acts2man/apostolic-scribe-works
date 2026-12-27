@@ -29,7 +29,7 @@ function MobileRouteSync() {
 
 /** Phone: inside these sections the brand bar steps aside for the page. */
 const SECTION_PATHS = [
-  "/bible", "/bible-reader", "/study", "/study-engine", "/notes",
+  "/bible", "/bible-reader", "/study", "/study-engine", "/study-builder", "/notes",
   "/sermons", "/message-builder", "/messages", "/sermon-builder", "/knowledge", "/voice-profile",
   "/library", "/topics", "/illustrations",
   "/victory",

@@ -16,6 +16,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "/bible-reader": "Bible Reader",
   "/study": "Verse Reference",
   "/study-engine": "Study Engine",
+  "/study-builder": "Study Builder",
   "/notes": "Notes & Workspace",
   "/message-builder": "Message Builder",
   "/sermons": "My Sermons",

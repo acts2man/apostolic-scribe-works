@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { groundStudy } from "../_shared/scripture-grounding.ts";
 import { withCredits } from "../_shared/credits.ts";
+import { detectDoctrinalViolations } from "../_shared/doctrine-gate.ts";
 
 // ═══════════════════════════════════════════
 // MULTI-ENGINE STUDY SYSTEM — v3
@@ -285,61 +286,7 @@ const corsHeaders = {
 // Never exposes the correction process to the user.
 // ═══════════════════════════════════════════════════════════
 
-// Phrases that violate Apostolic Oneness alignment.
-// Case-insensitive whole/loose match — kept as regex for word-boundary safety.
-const PROHIBITED_PATTERNS: RegExp[] = [
-  /\bpersons?\s+of\s+the\s+(godhead|trinity)\b/i,
-  /\bthree\s+persons\b/i,
-  /\bdistinct\s+persons\b/i,
-  /\bco-?equal\s+persons?\b/i,
-  /\bco-?eternal\s+persons?\b/i,
-  /\bsecond\s+person\s+of\s+the\s+(trinity|godhead)\b/i,
-  /\bthird\s+person\s+of\s+the\s+(trinity|godhead)\b/i,
-  /\bfirst\s+person\s+of\s+the\s+(trinity|godhead)\b/i,
-  /\bgod\s+the\s+son\b/i,
-  /\bthe\s+eternal\s+son\b/i,
-  /\beternally\s+begotten\s+son\b/i,
-  /\bintra-?trinitarian\b/i,
-  /\btriune\b/i,
-  /\btri-?personal\b/i,
-  /\btrinity\b/i,
-  /\btrinitarian\b/i,
-  /\bthree-in-one\b/i,
-  /\b(the\s+)?son\s+existed\s+eternally\b/i,
-  /\bone\s+divine\s+person\s+sending\s+another\b/i,
-  // Self-labeling phrases the system must not emit
-  /\bfrom\s+an?\s+apostolic\s+perspective\b/i,
-  /\bapostolic(s)?\s+(believe|teach|hold|view)\b/i,
-  /\boneness\s+(theology|perspective|view|believers)\b/i,
-  /\bnon-?trinitarian\b/i,
-  /\bunlike\s+trinitarians?\b/i,
-  /\bin\s+our\s+tradition\b/i,
-];
-
-// Walk any value and collect all string leaves with their JSON path
-function walkStrings(value: any, path: string[] = []): { path: string[]; text: string }[] {
-  if (typeof value === "string") return [{ path, text: value }];
-  if (Array.isArray(value)) {
-    return value.flatMap((v, i) => walkStrings(v, [...path, String(i)]));
-  }
-  if (value && typeof value === "object") {
-    return Object.entries(value).flatMap(([k, v]) => walkStrings(v, [...path, k]));
-  }
-  return [];
-}
-
-// Detect every prohibited phrase across an entire payload
-function detectDoctrinalViolations(payload: any): { phrase: string; path: string }[] {
-  const found: { phrase: string; path: string }[] = [];
-  for (const { path, text } of walkStrings(payload)) {
-    if (!text) continue;
-    for (const re of PROHIBITED_PATTERNS) {
-      const m = text.match(re);
-      if (m) found.push({ phrase: m[0], path: path.join(".") });
-    }
-  }
-  return found;
-}
+// The prohibited phrases and the scan live in _shared/doctrine-gate.ts, shared with the Study Builder.
 
 // Ask the model to rewrite the offending payload through Apostolic Oneness framing.
 // Preserves shape — returns the same JSON structure with cleaned strings.

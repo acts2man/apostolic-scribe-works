@@ -2,7 +2,7 @@
 
 ## The plans
 - **Free** — $0. The Bible Reader (looked up, never generated, so it costs no credits), notes, Verse Reference. No credits, no trial.
-- **Believer** — $14.99 a month or $149 a year, 1,500 credits a month. Adds the Study Engine and every study assistant. About 25 full studies a month. No preaching tools.
+- **Believer** — $14.99 a month or $149 a year, 1,500 credits a month. Adds the Study Engine, the Study Builder and every study assistant. About 25 full studies a month. No preaching tools.
 - **Minister** — $34.99 a month or $349 a year, 3,500 credits a month. Everything in Believer plus the Message Builder, My sermons, the Knowledge Base, voice profile, Topics & Ideas tools and Illustrations. About 40 sermon drafts a month.
 - **Walk in Victory add-on** — +$5 a month ($50 a year on a yearly plan) and +500 credits a month, on Believer or Minister only. Every paid plan card has its own Walk in Victory switch, on by default.
 
@@ -17,7 +17,7 @@ A plan shows only what it can use: tools a plan does not include are hidden from
 Believer and Minister each have a 7-day trial, once per person, with 750 trial credits and the plan's own tools. A card is required to start a trial (Stripe Checkout always collects one); if the trial ends with no card the subscription cancels. Free has no trial.
 
 ## Credits
-Credits pay for the assistant's work. Looking things up (reading, Greek/Hebrew, cross-references, search) never costs credits. The live price list is the "Credit prices" entry (generated from the database). Typical costs: a full Study Engine study 60, a study assistant or Michael message 10, a Sermon Assistant message 30, a section rewrite 10, a sermon draft 40 to 160 by complexity and voice reference (credit units), read aloud 10, transcription 2 a minute.
+Credits pay for the assistant's work. Looking things up (reading, Greek/Hebrew, cross-references, search) never costs credits. The live price list is the "Credit prices" entry (generated from the database). Typical costs: a full Study Engine study 60, a Study Builder outline 20 and each week written or rewritten 25, a study assistant or Michael message 10, a Sermon Assistant message 30, a section rewrite 10, a sermon draft 40 to 160 by complexity and voice reference (credit units), read aloud 10, transcription 2 a minute.
 
 The balance shows in the rail above the member's name and in the phone's top bar (the credit pill; hidden on Free and for the owner). It turns to a low warning at 20% of the monthly allowance (at least 50) and to empty at 0. Out of credits, a tool answers "out of credits" and the top-up dialog opens. My account → Usage lists what each action costs and what the member spent.
 

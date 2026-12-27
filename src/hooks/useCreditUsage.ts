@@ -27,6 +27,8 @@ const FRIENDLY: Record<string, string> = {
   voice_coach: "Voice profile and coaching",
   voice_studio: "Voice profile and coaching",
   study: "Full studies",
+  study_outline: "Study Builder: outline",
+  study_lesson: "Study Builder: one week written",
   study_chat: "Study assistant",
   study_guide: "Guided study",
   study_tool: "Reader and study tools",
