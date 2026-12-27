@@ -126,6 +126,20 @@ export const TOURS: TourDef[] = [
     ],
   },
   {
+    id: "studybuilder",
+    paths: ["/study-builder"],
+    anchor: q(".sb-starts"),
+    when: (p) => p.study,
+    steps: [
+      { title: "The Study Builder", body: "Create your own Bible study for a class, a home group or your family. Every lesson comes as a teacher's guide and a matching student handout.", center: true },
+      { title: "Choose where it starts", body: "A topic, a person in the Bible, a verse or passage, or a whole book.", target: q(".sb-starts") },
+      { title: "Say what it is about", body: "A few words are enough. Type it, or tap the microphone and say it.", target: q(".mx-askp textarea") },
+      { title: "Shape it for your class", body: "One lesson or up to eight weeks, who it is for, how long you have, and how the class moves. Choose My own direction to have it follow your notes.", target: q(".sb-rows") },
+      { title: "Build the outline", body: "The outline uses 20 credits. You read it and change what you like first. Each lesson is 25 credits, and only when you say so.", target: q(".sb-go") },
+      { title: "Print it, or save a PDF", body: "When a lesson is ready you can change any line, make any word a blank, and print either paper. Read each lesson through before you teach it.", center: true },
+    ],
+  },
+  {
     id: "builder",
     paths: ["/message-builder", "/sermons"],
     anchor: first(".mx-bstarter", ".mx-bform"),

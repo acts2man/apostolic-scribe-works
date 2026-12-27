@@ -2,7 +2,7 @@ import { areaOf, useAccess } from "@/hooks/useAccess";
 import { greetingName } from "@/lib/ministerName";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Brain, BrickWall, ChevronRight, Compass, FileText, Mic, Plus, Zap } from "lucide-react";
+import { ArrowRight, Brain, BrickWall, ChevronRight, Compass, FileText, Mic, NotebookPen, Plus, Zap } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSermons } from "@/hooks/useSermons";
 import LoadFailed from "@/components/LoadFailed";
@@ -58,6 +58,7 @@ const DOORS = [
 ];
 const TOOLS = [
   { to: "/study-engine", icon: Zap, title: "Study Engine", sub: "Follow a question into a deeper study" },
+  { to: "/study-builder", icon: NotebookPen, title: "Study Builder", sub: "Create your own Bible study, with handouts" },
   { to: "/knowledge?tab=report", icon: Mic, title: "Voice report", sub: "How the system reads the way you preach" },
   { to: "/knowledge", icon: Brain, title: "Knowledge Base", sub: "Your sermons, notes, and source material" },
   { to: "/notes", icon: FileText, title: "Notes & Workspace", sub: "Keep the thoughts worth coming back to" },

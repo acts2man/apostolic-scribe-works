@@ -19,6 +19,7 @@ import {
   type BookData,
 } from "./bible";
 import { sampleVictoryWatches } from "./sampleVictory";
+import { sampleStudies } from "./sampleStudies";
 
 type Row = Record<string, any>;
 
@@ -87,6 +88,7 @@ function seed(user: Record<string, Row[]>) {
   }];
   db.credit_balances = [{ user_id: DEMO_USER_ID, trial_credits: 0, plan_credits: 3640, plan_allowance: 4000, plan_period_end: periodEnd, pack_credits: 0 }];
   db.victory_watches = sampleVictoryWatches();
+  Object.assign(db, sampleStudies());
   db.user_roles = [];
   for (const p of db.profiles ?? []) p.onboarding_completed = true;
 }
@@ -277,24 +279,31 @@ function applyOrder(rows: Row[], order: string | null): Row[] {
   });
 }
 
+/** Child tables a query may embed ("lessons:bible_study_lessons(status)") -> the column that points at the parent. */
+const CHILD_OF: Record<string, string> = { bible_study_lessons: "study_id" };
+
 /** Keep the selected columns ("a, b:c, d::text"); "*" or an embed keeps the whole row. */
 function project(rows: Row[], select: string | null): Row[] {
   if (!select || select.trim() === "*") return rows;
   const parts = splitTop(select.replace(/\s+/g, ""));
   const cols: { as: string; col: string }[] = [];
-  const embeds: string[] = [];
+  const embeds: { as: string; table: string; inner: string }[] = [];
   let all = false;
   for (const p of parts) {
     if (p === "*") { all = true; continue; }
     const em = /^(?:([\w]+):)?([\w]+)(?:!\w+)?\((.*)\)$/.exec(p);
-    if (em) { embeds.push(em[1] ?? em[2]); continue; }
+    if (em) { embeds.push({ as: em[1] ?? em[2], table: em[2], inner: em[3] }); continue; }
     const m = /^(?:([\w]+):)?([\w>-]+?)(?:::\w+)?$/.exec(p);
     if (m) cols.push({ as: m[1] ?? m[2].split(/->>?/).pop()!, col: m[2] });
   }
   return rows.map((r) => {
     const o: Row = all ? { ...r } : {};
     for (const c of cols) o[c.as] = getCol(r, c.col);
-    for (const e of embeds) if (!(e in o)) o[e] = null;
+    for (const e of embeds) {
+      const key = CHILD_OF[e.table];
+      if (key) o[e.as] = project((db[e.table] ?? []).filter((c) => c[key] === r.id), e.inner);
+      else if (!(e.as in o)) o[e.as] = null;
+    }
     return o;
   });
 }

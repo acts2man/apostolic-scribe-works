@@ -6,8 +6,8 @@ import { TRIAL } from "@/data/plans";
 
 const COPY: Record<Area, { title: string; body: string }> = {
   study: {
-    title: "The Study Engine is part of the Believer and Minister plans",
-    body: `Free keeps the Bible Reader, notes and Verse Reference. Believer adds the Study Engine and the study assistant, with a ${TRIAL.days}-day free trial.`,
+    title: "This is part of the Believer and Minister plans",
+    body: `Free keeps the Bible Reader, notes and Verse Reference. Believer adds the Study Engine, the Study Builder (your own Bible studies, with handouts) and the study assistant, with a ${TRIAL.days}-day free trial.`,
   },
   preach: {
     title: "This is part of the Minister plan",

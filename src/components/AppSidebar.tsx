@@ -1,5 +1,5 @@
 import { planLabel as planLabelOf } from "@/data/plans";
-import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, DoorOpen, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users, TrendingUp, UserCircle, LifeBuoy, Gift } from "lucide-react";
+import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, DoorOpen, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users, TrendingUp, UserCircle, LifeBuoy, Gift, NotebookPen } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,6 +17,7 @@ export const NAV_GROUPS: { label: string; number: string; items: NavItem[] }[] =
   { label: "Study", number: "01", items: [
     { title: "Getting started", url: "/study/getting-started", icon: Compass },
     { title: "Bible Reader", url: "/bible", icon: BookOpen }, { title: "Study Engine", url: "/study-engine", icon: Zap },
+    { title: "Study Builder", url: "/study-builder", icon: NotebookPen },
     { title: "Verse Reference", url: "/study", icon: Compass }, { title: "Notes & Workspace", url: "/notes", icon: FileText }] },
   { label: "Preach", number: "02", items: [
     { title: "Getting started", url: "/sermons/getting-started", icon: Compass }, { title: "Message Builder", url: "/sermons", icon: PenLine, forceNavigate: true },

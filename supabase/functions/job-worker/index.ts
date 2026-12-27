@@ -12,6 +12,8 @@ import { resolveScaffold, parsePass1, PASS3_SYSTEM, parsePass3 } from "../_share
 import { missingSectionLabels, incompleteManuscriptMessage } from "../_shared/manuscript-sections.ts";
 import { checkDoctrine } from "../_shared/doctrine-check.ts";
 import { groundStudy, correctQuotedVerses } from "../_shared/scripture-grounding.ts";
+import { writeLesson } from "../_shared/study-writer.ts";
+import type { PlannedWeek, StudySetup } from "../_shared/study-lesson.ts";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -162,6 +164,9 @@ function userFacingFailure(raw: string): string {
   if (/500|502|503|504|api_error|internal server/.test(t)) {
     return "The system had a problem completing this. Please try again.";
   }
+  if (/doctrine check/.test(t)) {
+    return "This week did not pass the doctrine check, so it was not kept. Your credits were returned. Please try again.";
+  }
   if (/timeout|timed out|aborted/.test(t)) {
     return "This took too long to finish. Please try again.";
   }
@@ -244,6 +249,8 @@ serve(withMeter(async (req) => {
       await processStudyJob(supabase, job_id, user_id, input_payload);
     } else if (job_type === "sermon") {
       await processSermonJob(supabase, job_id, user_id, input_payload);
+    } else if (job_type === "study_lesson") {
+      await processStudyLessonJob(supabase, job_id, user_id, input_payload);
     }
 
     // Mark job as completed
@@ -307,6 +314,63 @@ serve(withMeter(async (req) => {
     }
   }
 }));
+
+// ─────────────────────────────────────────
+// STUDY BUILDER: ONE WEEK
+// ─────────────────────────────────────────
+// Every read and write is scoped by user_id: this client uses the service key, so RLS does not apply.
+async function processStudyLessonJob(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  jobId: string,
+  userId: string,
+  input: { lesson_id?: string; note?: string } | null,
+): Promise<void> {
+  await updateSection(supabase, jobId, userId, "lesson", "processing");
+  try {
+    const { data: lesson, error } = await supabase.from("bible_study_lessons").select("*")
+      .eq("id", input?.lesson_id ?? "").eq("user_id", userId).maybeSingle();
+    if (error || !lesson) throw new Error("The lesson could not be read");
+    const { data: study } = await supabase.from("bible_studies").select("*")
+      .eq("id", lesson.study_id).eq("user_id", userId).maybeSingle();
+    if (!study) throw new Error("The study could not be read");
+    const { data: rows } = await supabase.from("bible_study_lessons").select("id, title, scripture, main_point")
+      .eq("study_id", study.id).eq("user_id", userId).order("position", { ascending: true });
+    const outline = (rows ?? []) as Array<PlannedWeek & { id: string }>;
+
+    const { content, plan } = await writeLesson({
+      db: supabase,
+      ask: async (system, user, tier) => {
+        const r = await callClaudeFull(
+          system, user, tier === "deep" ? MODEL_DEEP : MODEL_FAST,
+          // Thinking shares this budget; only what is written is billed.
+          16000, tier === "deep" ? DEFAULT_EFFORT : FAST_EFFORT,
+          { userId, jobId, label: `study_lesson_${tier}` },
+        );
+        if (r.stop_reason === "max_tokens") throw new Error("The reply ran out of room: incomplete JSON");
+        return r.text;
+      },
+      setup: study as StudySetup,
+      studyTitle: study.title,
+      week: Math.max(1, outline.findIndex((w) => w.id === lesson.id) + 1),
+      plan: { title: lesson.title, scripture: lesson.scripture, main_point: lesson.main_point },
+      outline,
+      note: String(input?.note ?? "").trim().slice(0, 2000),
+    });
+
+    const { data: saved, error: saveError } = await supabase.from("bible_study_lessons")
+      .update({ content, scripture: plan.scripture, previous: lesson.content ?? null, status: "ready" })
+      .eq("id", lesson.id).eq("user_id", userId).eq("job_id", jobId).select("id");
+    // A week deleted while it was being written has nowhere to go; failing returns its credits.
+    if (saveError || !saved?.length) throw new Error(`The lesson could not be saved: ${saveError?.message ?? "it is gone"}`);
+    await updateSection(supabase, jobId, userId, "lesson", "completed");
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[job-worker] study lesson job ${jobId} failed: ${message}`);
+    await updateSection(supabase, jobId, userId, "lesson", "failed", null, message);
+    throw err;
+  }
+}
 
 // ─────────────────────────────────────────
 // STUDY JOB PROCESSOR

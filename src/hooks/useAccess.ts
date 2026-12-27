@@ -7,7 +7,7 @@ import { normalizePlan, type PlanId } from "@/data/plans";
  * rule so nobody is shown a tool they cannot use.
  *
  *   Free      the Bible Reader (looked up, not generated), notes, Verse Reference
- *   Believer  + the Study Engine and every study assistant          (no preaching)
+ *   Believer  + the Study Engine, the Study Builder and every study assistant   (no preaching)
  *   Minister  + the Message Builder, sermons, Knowledge Base, voice, topics, illustrations
  *   Walk in Victory: the add-on, on Believer or Minister
  *
@@ -55,7 +55,7 @@ export function useAccess(): Access {
 /** Which area a route belongs to (for the menus and the guards). null = open to every plan. */
 export function areaOf(path: string): Area | null {
   const p = path.split("?")[0];
-  if (p === "/study-engine") return "study";
+  if (p === "/study-engine" || /^\/study-builder(\/|$)/.test(p)) return "study";
   if (/^\/(sermons|message-builder|sermon-builder|messages|knowledge|voice-profile|topics|illustrations|manuscript)(\/|$)/.test(p)) return "preach";
   if (/^\/victory(\/|$)/.test(p)) return "victory";
   return null;

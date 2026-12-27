@@ -42,6 +42,18 @@ const STUDY: DetailGroup = {
   ],
 };
 
+const BUILD: DetailGroup = {
+  title: "The Study Builder",
+  intro: "Create your own Bible study, from one lesson to eight weeks, ready to print and teach.",
+  items: [
+    ["Start where you like", "A topic, a person in the Bible, a verse or passage, or a whole book, for adults, new converts, youth or children."],
+    ["You approve the outline first", "Rename, reorder, add or remove weeks before a lesson is written, or bring your own direction and have it follow that."],
+    ["A teacher’s guide and a matching handout", "Timed teaching notes with every answer for you, and a one or two page handout for the class with your church’s name at the top."],
+    ["Fill in the blanks", "Tap a word to make it a blank. The teacher’s guide always shows the answer."],
+    ["Print it or save a PDF", "One week or the whole series. Editing, printing and downloading never use credits."],
+  ],
+};
+
 const PREACH: DetailGroup = {
   title: "The Message Builder",
   intro: "From a burden and a scripture to a working manuscript, in your own voice.",
@@ -58,10 +70,11 @@ export const PLAN_DETAILS: Record<Exclude<PlanId, "free">, PlanDetail> = {
   believer: {
     tagline: "For studying the Word deeply.",
     forWho: "For the believer, the Bible student and the teacher who wants to dig into a passage, follow a word through Scripture and understand what they read.",
-    groups: [READER, STUDY],
+    groups: [READER, STUDY, BUILD],
     sell: [
       ["Ten ways into any passage", "Verse, word, passage, context, theme, character, Follow a word, Type and shadow, and Guided study, in five styles."],
       ["Written on the text, not from memory", "Every study is handed the KJV, Strong's and the cross-references first, and quoted verses are checked against the stored KJV."],
+      ["Create your own Bible study", "One lesson or up to eight weeks, with a teacher’s guide and a student handout ready to print."],
       ["A study assistant beside you", "Ask follow-up questions about the verse or study in front of you, in the Reader and the Study Engine."],
       ["1,500 credits every month", "About 25 full studies, or fewer studies and plenty of questions."],
       ["The whole Bible Reader, free", "Greek and Hebrew, cross-references, search, highlights, bookmarks and notes."],
@@ -71,12 +84,12 @@ export const PLAN_DETAILS: Record<Exclude<PlanId, "free">, PlanDetail> = {
   minister: {
     tagline: "For preparing what you preach.",
     forWho: "For the pastor, the evangelist and the teacher who prepares messages every week and wants their study and their drafting in one place, in their own voice.",
-    groups: [READER, STUDY, PREACH],
+    groups: [READER, STUDY, BUILD, PREACH],
     sell: [
       ["The Message Builder, in your voice", "Bring the burden and the scripture. It lays out a complete working manuscript from your own preaching, and every line is yours to rewrite."],
       ["Your Knowledge Base and voice profile", "Your sermons teach it how you open, build and apply, so drafts sound like you."],
       ["Pulpit Mode and the manuscript editor", "Finish the message in a full-screen editor, then preach from a view that follows you as you speak."],
-      ["Everything in Believer", "The Study Engine in ten modes and five styles, and the study assistant."],
+      ["Everything in Believer", "The Study Engine in ten modes and five styles, the Study Builder with printable handouts, and the study assistant."],
       ["3,500 credits every month", "About 40 sermon drafts, or a mix of drafts and studies."],
     ],
     note: "What it will never do: pray for you, receive revelation, or decide what God is saying to your people. That stays with you.",

@@ -15,7 +15,7 @@ type Paid = "believer" | "minister";
 /** What each plan adds to the menus, for the welcome after a change. */
 const OPENS: Record<PlanId, string[]> = {
   free: ["The Bible Reader with Greek and Hebrew, search and cross-references", "Verse Reference", "Notes & Workspace"],
-  believer: ["The Study Engine, every mode and style", "The study assistant in the Bible Reader", "Verse Reference's written studies"],
+  believer: ["The Study Engine, every mode and style", "The Study Builder: your own Bible studies, with handouts", "The study assistant in the Bible Reader", "Verse Reference's written studies"],
   minister: ["The Message Builder", "My sermons and the manuscript editor", "Your Knowledge Base and voice profile", "Topics & Ideas and Illustrations"],
 };
 
