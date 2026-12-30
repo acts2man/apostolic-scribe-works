@@ -1,5 +1,6 @@
 import type { jsPDF as Pdf } from "jspdf";
 import type { BibleLesson, BibleStudy } from "@/hooks/useBibleStudies";
+import { fontData } from "@/lib/pdfPaper";
 import { pieces, plain, sayRef } from "@/lib/studyLesson";
 import cg500 from "@/assets/fonts/CormorantGaramond-500.ttf?url";
 import cg500i from "@/assets/fonts/CormorantGaramond-500i.ttf?url";
@@ -239,22 +240,6 @@ function teacher(sh: Sheet, study: BibleStudy, lesson: BibleLesson, week: number
   }
 }
 
-const bytes = new Map<string, Promise<string>>();
-const fontData = (url: string) => {
-  if (!bytes.has(url)) {
-    const p = fetch(url).then(async (r) => {
-      if (!r.ok) throw new Error("The typefaces for the paper could not be loaded. Check your connection and try again.");
-      const b = new Uint8Array(await r.arrayBuffer());
-      let s = "";
-      for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-      return btoa(s);
-    });
-    p.catch(() => bytes.delete(url));
-    bytes.set(url, p);
-  }
-  return bytes.get(url)!;
-};
-
 /** Draws the papers for these weeks, in week order, and returns the PDF. */
 export async function drawPapers(study: BibleStudy, all: BibleLesson[], picked: BibleLesson[], papers: Paper[], load = fontData): Promise<{ pdf: Pdf; pages: number[] }> {
   const { jsPDF } = await import("jspdf");
@@ -318,31 +303,4 @@ export function paperFileName(study: BibleStudy, all: BibleLesson[], picked: Bib
   const which = picked.length === 1 && all.length > 1 ? ` - Week ${all.findIndex((l) => l.id === picked[0].id) + 1}` : "";
   const kind = papers.length === 2 ? "" : papers[0] === "teacher" ? " - Teacher's guide" : " - Student handout";
   return `${study.title.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Bible study"}${which}${kind}.pdf`;
-}
-
-/**
- * Opens the print window on the finished papers. Phones and tablets cannot print from inside the page, so there
- * the papers open in a tab of their own (made at the moment of the tap, or the browser blocks it).
- */
-export function openPrint(): { show: (pdf: Pdf) => void; cancel: () => void } {
-  const touch = window.matchMedia("(pointer: coarse)").matches;
-  const tab = touch ? window.open("", "_blank") : null;
-  return {
-    cancel: () => tab?.close(),
-    show: (pdf) => {
-      const url = URL.createObjectURL(pdf.output("blob"));
-      window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
-      if (tab) { tab.location.href = url; return; }
-      document.getElementById("sb-print")?.remove();
-      const f = document.createElement("iframe");
-      f.id = "sb-print";
-      f.title = "Papers to print";
-      f.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0";
-      f.onload = () => window.setTimeout(() => {
-        try { f.contentWindow!.focus(); f.contentWindow!.print(); } catch { window.open(url, "_blank"); }
-      }, 250);
-      f.src = url;
-      document.body.appendChild(f);
-    },
-  };
 }

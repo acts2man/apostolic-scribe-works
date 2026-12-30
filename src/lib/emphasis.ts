@@ -210,14 +210,7 @@ export function unstyledLines(html: string, beforeHtml: string): string[] {
 
 export const hasMarks = (html: string | undefined) => /<(strong|b|mark)\b/i.test(html ?? "");
 
-/**
- * The message as HTML for the clipboard, so bold, highlight and italics arrive in Word or Google Docs.
- * Word ignores <mark>, so the highlight travels as an inline colour. Give it cleaned HTML.
- */
-export function clipboardHtml(title: string, parts: Array<{ label: string; html: string }>): string {
-  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const body = parts.map((p) => `<h2>${esc(p.label)}</h2>${p.html
-    .replace(/<mark\b[^>]*>/gi, '<span style="background-color:#ffff00;mso-highlight:yellow">')
-    .replace(/<\/mark>/gi, "</span>")}`).join("");
-  return `${title ? `<h1>${esc(title)}</h1>` : ""}${body}`;
-}
+/** Word and Google Docs ignore a pasted <mark>, so a highlight travels as an inline colour. */
+export const inlineMarks = (html: string) => html
+  .replace(/<mark\b[^>]*>/gi, '<span style="background-color:#ffff00;mso-highlight:yellow">')
+  .replace(/<\/mark>/gi, "</span>");

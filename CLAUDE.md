@@ -497,6 +497,13 @@ highlight at about 4.5% of the words. `DraftSection.emphasis.before` is the HTML
 anything that replaces a section's words uses `withNewContent` (DraftCanvas) so unchanged lines keep their marks. "Copy to
 clipboard" carries the formatting to Word. Highlights are yellow everywhere. Test: `src/test/emphasis.test.ts`.
 
+**Share menu (owner, 2026-12-30).** `ShareMenu` sits beside focus mode and dictation in the Preach editor and in the Message Builder's
+bar (the phone's More sheet lists the same items): Download PDF, Download Word, Print, Copy text, and "Send the PDF" where the device can
+share files. It takes the page as it is at that moment, saved or not. One reader, `lib/manuscriptDoc.ts`, turns the editor's HTML into
+blocks and runs; `manuscriptPdf.ts` (jsPDF, `src/assets/fonts`) and `manuscriptWord.ts` (hand-written OOXML, jszip) both draw from it, so
+a new mark or block goes in the reader and in both writers. Hebrew is reversed by `rightToLeft` because jsPDF does not. Study Builder's print
+window has Download Word too (`studyWord.ts`). Save to Google Drive is the next release. Test: `src/test/shareManuscript.test.ts`.
+
 **Credits ×10 and yearly plans (owner, 2026-12-19).** Every credit number was multiplied by 10 at once (migration
 `20261219040000_credits_x10_yearly.sql`, guarded by `credit_settings.credit_scale = 10` so it never runs twice): one credit
 now covers up to **$0.005** of AI cost (was $0.05). Believer 1,500 / Minister 3,500 a month, Walk in Victory +500, trial 750,

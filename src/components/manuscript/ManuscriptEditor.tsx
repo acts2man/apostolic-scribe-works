@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MicButton from "@/components/ui/MicButton";
+import { ShareMenu } from "@/components/manuscript/ShareMenu";
 import PulpitMode from "@/components/manuscript/PulpitMode";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -491,6 +492,7 @@ export default function ManuscriptEditor({
         <span className="mos-preach-mic" ref={micRef} title="Dictate into the manuscript">
           <MicButton onTranscript={handleTranscript} size="sm" />
         </span>
+        <ShareMenu className="mos-preach-share" source={() => ({ title, html: editor.getHTML() })} />
       </div>
 
       {/* Focus mode escape (the bar and toolbar are hidden while it is on) */}

@@ -29,3 +29,6 @@ Study, Preach and Walk in Victory each have a "Getting started" page (first item
 
 ## The words the app uses
 Inside the app the tools are "the assistant", "the study assistant", "the Message Assistant", "Michael" or "the system" — never "AI". The public pages are the exception: they explain plainly what artificial intelligence does in MinistryOS and what it never does. Scripture is KJV first. The doctrinal framework is fixed (Oneness Apostolic: one God revealed as Father, Son and Holy Ghost; Jesus is God manifested in flesh); the public pages do not use denominational labels.
+
+## Sharing, downloading and printing a message
+The Share button is in the Preach editor's toolbar (after focus mode and dictation; on a phone, swipe the toolbar to its end) and at the top right of the Message Builder (on a phone: More). It offers Download PDF, Download Word, Print and Copy text, and on phones "Send the PDF" to another app. Bold, highlight, italics, headings and lists come out as they are on the page, saved or not. The Word file stays editable in Word and Google Docs. Files go to the device's downloads. It costs no credits. Saving straight to Google Drive is not available yet; Download Word, or Send the PDF on a phone, and put it in Drive from there. Minister plan only, as the Message Builder is.

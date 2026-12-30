@@ -15,7 +15,8 @@ import {
   BuildCard, DeleteMessageSheet, HandoffBanner, MoreSheet, RecentMessages, StartIntro, writtenSections,
 } from "@/components/sermon-builder/BuilderParts";
 import ManuscriptEditor from "@/components/manuscript/ManuscriptEditor";
-import { clipboardHtml } from "@/lib/emphasis";
+import { messageHtml } from "@/lib/manuscriptDoc";
+import { ShareMenu, type ShareSource } from "@/components/manuscript/ShareMenu";
 import { safeHtml } from "@/lib/safeHtml";
 import DraftCanvas, { initSectionsFromSermon, sectionHtml, withNewContent, type DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 import { useSermonGeneration, dismissSermonJob, type GeneratedSermon } from "@/hooks/useSermonGeneration";
@@ -1306,47 +1307,10 @@ export default function SermonBuilder() {
     setPreachOverlayOpen(true);
   };
 
-  const handleCopy = async () => {
-    if (!sermon) return;
-    const parts = writtenSections(draftSections);
-    const text = parts
-      .map((s) => `${s.label.toUpperCase()}\n\n${s.content}`)
-      .join("\n\n---\n\n");
-    try {
-      // With its bold, highlight and italics, for Word or Google Docs; the plain text goes along for anywhere else.
-      const html = clipboardHtml(draftTitle || sermon.title || "", parts.map((s) => ({ label: s.label, html: safeHtml(sectionHtml(s)) })));
-      await navigator.clipboard.write([new ClipboardItem({
-        "text/html": new Blob([html], { type: "text/html" }),
-        "text/plain": new Blob([text], { type: "text/plain" }),
-      })]);
-      toast.success("Message copied");
-    } catch {
-      // A browser that cannot copy formatting still copies the words.
-      try {
-        await navigator.clipboard.writeText(text);
-        toast.success("Message copied");
-      } catch {
-        toast.error("The message could not be copied. Please try again.");
-      }
-    }
-  };
-
-  const handleShare = async () => {
-    if (!sermon) return;
-    const text = `${draftTitle || sermon.title}\n\n${writtenSections(draftSections)
-      .map((s) => `${s.label}: ${s.content}`)
-      .join("\n\n")}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: draftTitle || sermon.title || "Message",
-          text,
-        });
-      } else {
-        await navigator.clipboard.writeText(text);
-        toast.success("Copied to clipboard for sharing");
-      }
-    } catch {}
+  /** The message as it is on the page now, for the Share menu. */
+  const shareSource = (): ShareSource => {
+    const title = draftTitle || sermon?.title || "Untitled Message";
+    return { title, html: messageHtml(title, anchorStatement || "", writtenSections(draftSections).map((s) => ({ label: s.label, html: sectionHtml(s) }))) };
   };
 
   const handleDeleteMessage = async () => {
@@ -1520,10 +1484,9 @@ export default function SermonBuilder() {
         savedNote={savedNote}
         saveError={saveError}
         onSave={handleSave}
-        onCopy={handleCopy}
         onPreach={() => { void openPreach(); }}
         onRead={isMobile ? () => setMobilePreachOpen(true) : () => setShowPreaching(true)}
-        onShare={handleShare}
+        shareSource={shareSource}
         onGuide={() => navigate("/sermons/getting-started")}
         onNew={() => void startNewMessage()}
         onDelete={() => setLayer("delete")}
@@ -1675,6 +1638,7 @@ export default function SermonBuilder() {
             {isSaving && <Loader2 className="mos-builder-spin" />}
             {activeSermonId ? "Update" : "Save"}
           </button>
+          <ShareMenu className="mx-btn mx-ghost mx-sm mx-deskonly mos-builder-share" source={shareSource} />
           <button type="button" className="mx-icon-btn mx-deskonly" onClick={() => setLayer("more")} aria-label="More" title="More"><MoreHorizontal /></button>
         </div>
       )}

@@ -1,10 +1,14 @@
 import { useState } from "react";
-import { Download, Loader2, Printer } from "lucide-react";
+import { Download, FileText, Loader2, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { BibleLesson, BibleStudy } from "@/hooks/useBibleStudies";
 import { displayError } from "@/lib/edgeFunctionError";
-import { drawPapers, openPrint, paperFileName, type Paper } from "@/lib/studyPaper";
+import { fileName, readManuscript } from "@/lib/manuscriptDoc";
+import { wordFile } from "@/lib/manuscriptWord";
+import { openPrint, saveFile } from "@/lib/pdfPaper";
+import { papersHtml } from "@/lib/studyWord";
+import { drawPapers, paperFileName, type Paper } from "@/lib/studyPaper";
 
 type Which = "teacher" | "student" | "both";
 
@@ -18,9 +22,9 @@ export function PrintDialog({ open, onOpenChange, study, lessons, current, paper
   const [all, setAll] = useState(false);
   const [church, setChurch] = useState(study.church_name);
   const [teacher, setTeacher] = useState(study.teacher_name);
-  const [busy, setBusy] = useState<"print" | "save" | null>(null);
+  const [busy, setBusy] = useState<"print" | "save" | "word" | null>(null);
 
-  const make = async (how: "print" | "save") => {
+  const make = async (how: "print" | "save" | "word") => {
     setBusy(how);
     // At once, inside the tap: a phone's browser refuses a tab opened any later.
     const win = how === "print" ? openPrint() : null;
@@ -29,6 +33,13 @@ export function PrintDialog({ open, onOpenChange, study, lessons, current, paper
       if (names.church_name !== study.church_name || names.teacher_name !== study.teacher_name) onStudy(names);
       const picked = all ? written : [current];
       const papers: Paper[] = which === "both" ? ["teacher", "student"] : [which];
+      if (how === "word") {
+        const name = fileName(paperFileName(study, lessons, picked, papers).replace(/\.pdf$/, ""), "docx");
+        saveFile(await wordFile(study.title, readManuscript(papersHtml({ ...study, ...names }, lessons, picked, papers))), name);
+        toast.success("Saved to your downloads", { description: name });
+        onOpenChange(false);
+        return;
+      }
       const { pdf } = await drawPapers({ ...study, ...names }, lessons, picked, papers);
       if (win) win.show(pdf);
       else {
@@ -82,6 +93,7 @@ export function PrintDialog({ open, onOpenChange, study, lessons, current, paper
         <div className="sb-dialog-acts">
           <button type="button" className="mx-btn mx-lamp" disabled={!!busy} onClick={() => void make("print")}>{busy === "print" ? <Loader2 className="animate-spin" /> : <Printer />} Print</button>
           <button type="button" className="mx-btn mx-ghost" disabled={!!busy} onClick={() => void make("save")}>{busy === "save" ? <Loader2 className="animate-spin" /> : <Download />} Download PDF</button>
+          <button type="button" className="mx-btn mx-ghost" disabled={!!busy} onClick={() => void make("word")}>{busy === "word" ? <Loader2 className="animate-spin" /> : <FileText />} Download Word</button>
         </div>
       </DialogContent>
     </Dialog>

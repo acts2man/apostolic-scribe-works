@@ -1,10 +1,11 @@
 import type { KeyboardEventHandler, ReactNode, Ref } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, BookOpen, Check, Clock, Compass, Copy, FileText, List, Loader2, MoreHorizontal, Plus, ScrollText, Share2, Trash2, X,
+  ArrowRight, BookOpen, Check, Clock, Compass, FileText, List, Loader2, MoreHorizontal, Plus, ScrollText, Trash2, X,
 } from "lucide-react";
 import type { SermonRow } from "@/hooks/useSermons";
 import type { DraftSection } from "./workspace/DraftCanvas";
+import { SHARE_ITEMS, canSendFiles, shareManuscript, type ShareSource } from "@/components/manuscript/ShareMenu";
 import BuilderSheet from "./BuilderSheet";
 import SermonProgress from "./SermonProgress";
 
@@ -201,11 +202,10 @@ interface MoreSheetProps {
   savedNote?: string | null;
   saveError?: boolean;
   onSave: () => void;
-  onCopy: () => void;
   onPreach: () => void;
   /** Read the message one section at a time. */
   onRead?: () => void;
-  onShare: () => void;
+  shareSource: () => ShareSource;
   onGuide: () => void;
   onNew: () => void;
   onDelete?: () => void;
@@ -215,7 +215,7 @@ interface MoreSheetProps {
 }
 
 export function MoreSheet({
-  open, onClose, title, saved, isSaving, savedNote, saveError, onSave, onCopy, onPreach, onRead, onShare, onGuide, onNew, onDelete, mode, onMode,
+  open, onClose, title, saved, isSaving, savedNote, saveError, onSave, onPreach, onRead, shareSource, onGuide, onNew, onDelete, mode, onMode,
 }: MoreSheetProps) {
   const run = (fn: () => void) => () => { onClose(); fn(); };
   return (
@@ -230,10 +230,11 @@ export function MoreSheet({
           <Check strokeWidth={2} />{isSaving ? "Saving…" : saved ? "Update message" : "Save message"}
           {saveError ? <small className="mos-builder-bad">Not saved</small> : savedNote ? <small>{savedNote}</small> : null}
         </button>
-        <button type="button" className="mx-mi" onClick={run(onCopy)}><Copy />Copy to clipboard</button>
         <button type="button" className="mx-mi" onClick={run(onPreach)}><BookOpen />Open in Preach</button>
         {onRead && <button type="button" className="mx-mi" onClick={run(onRead)}><ScrollText />Read section by section</button>}
-        <button type="button" className="mx-mi" onClick={run(onShare)}><Share2 />Share</button>
+        {SHARE_ITEMS.filter((i) => i.how !== "send" || canSendFiles()).map(({ how, label, icon: Icon }) => (
+          <button key={how} type="button" className="mx-mi" onClick={run(() => void shareManuscript(how, shareSource))}><Icon />{label}</button>
+        ))}
         <button type="button" className="mx-mi" onClick={run(onGuide)}><Compass />Getting started</button>
         <button type="button" className="mx-mi" onClick={run(onNew)}><Plus strokeWidth={2} />New message</button>
         {onDelete && <button type="button" className="mx-mi mx-danger" onClick={run(onDelete)}><Trash2 />Delete</button>}
