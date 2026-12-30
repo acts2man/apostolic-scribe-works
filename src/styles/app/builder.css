@@ -190,9 +190,9 @@
   .mos-builder .mx-bpage { padding: 38px 36px 34px; }
   .mos-builder .mx-bcol { padding: 18px; }
 }
-@container mos-builder-bar (max-width: 935px) {
-  .mx-bbar .mos-builder-new { width: 38px; padding: 0; }
-  .mx-bbar .mos-builder-new span { display: none; }
+@container mos-builder-bar (max-width: 1090px) {
+  .mx-bbar :is(.mos-builder-new, .mos-builder-share) { width: 38px; padding: 0; }
+  .mx-bbar :is(.mos-builder-new, .mos-builder-share) span { display: none; }
 }
 @container mos-builder-bar (max-width: 850px) {
   .mx-bbar .mx-seg svg { display: none; }

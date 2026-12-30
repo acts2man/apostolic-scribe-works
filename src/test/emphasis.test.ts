@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyEmphasis, carryEmphasis, clipboardHtml, linesForEmphasis, removeEmphasis, unstyledLines, type EmphasisMark,
+  applyEmphasis, carryEmphasis, inlineMarks, linesForEmphasis, removeEmphasis, unstyledLines, type EmphasisMark,
 } from "@/lib/emphasis";
+import { messageHtml } from "@/lib/manuscriptDoc";
 import { sectionsFromHTML, sectionsToHTML } from "@/lib/manuscriptHtml";
 import { chunksOf, promptFor, readMarks, type Mark } from "../../supabase/functions/apply-emphasis/marks";
 
@@ -64,7 +65,7 @@ describe("his bold and highlight", () => {
   });
 
   it("copies with a highlight Word understands", () => {
-    const html = clipboardHtml("A & B", [{ label: "Opening", html: "<p><strong><mark>Yes</mark></strong></p>" }]);
+    const html = inlineMarks(messageHtml("A & B", "", [{ label: "Opening", html: "<p><strong><mark>Yes</mark></strong></p>" }]));
     expect(html).toContain("<h1>A &amp; B</h1><h2>Opening</h2>");
     expect(html).toMatch(/<strong><span style="background-color:#ffff00[^"]*">Yes<\/span><\/strong>/);
   });
