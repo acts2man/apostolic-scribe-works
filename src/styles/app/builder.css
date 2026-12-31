@@ -63,6 +63,12 @@
 
 /* ── The workspace bar ── */
 .mos-builder .mx-bbar .mx-btn .mos-builder-spin { width: 14px; height: 14px; }
+/* The three settings carry their name above their value, and never shrink: squeezed onto one line they cut
+   their own words off. When room runs out the bar drops other things (the @container rules below). */
+.mos-builder .mx-bbar .mx-bpick { display: inline-grid; grid-template-columns: auto auto; align-content: center; column-gap: 8px; row-gap: 1px; flex-shrink: 0; padding: 0 12px 0 15px; text-align: left; line-height: 1.2; }
+.mos-builder .mx-bbar .mx-bpick small { grid-area: 1 / 1; font-size: 9.5px; letter-spacing: .08em; }
+.mos-builder .mx-bbar .mx-bpick .mos-builder-pickv { grid-area: 2 / 1; }
+.mos-builder .mx-bbar .mx-bpick svg { grid-area: 1 / 2 / 3 / 3; align-self: center; }
 .mos-builder-midonly { display: none !important; }
 .mos-builder-workbanner .mx-bbanner { margin: 0 0 14px; }
 .mos-builder .mx-bsplit:focus-visible { outline: none; }
@@ -161,6 +167,7 @@
   .mos-builder .mx-bbar { flex-wrap: wrap; row-gap: 10px; margin-bottom: 18px; }
   .mos-builder .mx-bbar .mx-deskonly { display: inline-flex; }
   .mos-builder .mx-bbar .mx-phoneonly { display: none; }
+  .mos-builder .mx-bbar .mos-builder-guide { display: none; }   /* in the "more" menu; here it pushed that button onto a row of its own */
   .mos-builder .mx-bbar .mx-sp { flex-basis: 100%; height: 0; }
   .mos-builder .mos-builder-midonly { display: inline-flex !important; }
   .mos-builder .mx-bbar .mx-bsaved:not(.mx-err) { display: none; }
@@ -171,6 +178,13 @@
   .mos-builder .mx-bcol:not(.mos-builder-raised), .mos-builder .mx-bsplit { display: none; }
   .mos-builder .mx-bfmt { top: 12px; }
   .mos-builder .mx-bskipw { top: 14px; }
+}
+
+/* ── Phone: the settings share the row, and drop to a second one on the narrowest screens rather than lose a word ── */
+@media (max-width: 767.98px) {
+  .mos-builder .mx-bbar { flex-wrap: wrap; gap: 6px; }
+  .mos-builder .mx-bbar .mx-bpick { flex: 1 0 auto; min-height: 44px; padding: 0 11px; grid-template-columns: 1fr; }
+  .mos-builder .mx-bbar .mx-bpick svg { display: none; }
 }
 
 /* ── Desk: the frame has no bar across the top, so sticky things sit just under the builder's own ── */
@@ -184,22 +198,48 @@
   .mos-builder .mx-bskipw { top: calc(var(--mx-top) + 80px); }
   /* The bar stays on one row by saying less. Measured on the bar itself, so a folded rail gives the room back. */
   .mos-builder .mx-bbar { container: mos-builder-bar / inline-size; }
+  .mos-builder .mx-bbar .mx-bsaved { display: inline; }   /* mx.css hides it by window width; the bar's own width decides here */
 }
 @media (min-width: 1180px) and (max-width: 1299.98px) {
   .mos-builder .mx-bwrap { grid-template-columns: var(--mx-bw, 340px) 12px minmax(0, 1fr); }
   .mos-builder .mx-bpage { padding: 38px 36px 34px; }
   .mos-builder .mx-bcol { padding: 18px; }
 }
-@container mos-builder-bar (max-width: 1090px) {
-  .mx-bbar :is(.mos-builder-new, .mos-builder-share) { width: 38px; padding: 0; }
-  .mx-bbar :is(.mos-builder-new, .mos-builder-share) span { display: none; }
-}
-@container mos-builder-bar (max-width: 850px) {
+/* What gives way first as the bar narrows, measured with the longest names (Story-Driven, Standard, Full Depth).
+   The bar is never wider than 1132px beside an open rail. Whatever is dropped is also in the "more" menu.
+   Adding a control here means measuring these widths again. */
+@container mos-builder-bar (max-width: 1215px) {
   .mx-bbar .mx-seg svg { display: none; }
-  .mx-bbar .mos-builder-guide.mx-deskonly { display: none; }   /* still in the "more" menu */
+  .mx-bbar .mos-builder-guide.mx-deskonly { display: none; }
 }
-@container mos-builder-bar (max-width: 745px) {
-  .mx-bbar .mx-bpick small { display: none; }
+@container mos-builder-bar (max-width: 1108px) {
+  .mx-bbar .mos-builder-share { width: 38px; padding: 0; }
+  .mx-bbar .mos-builder-share span { display: none; }
+}
+@container mos-builder-bar (max-width: 1052px) {
+  .mx-bbar .mos-builder-new { width: 38px; padding: 0; }
+  .mx-bbar .mos-builder-new span { display: none; }
+}
+@container mos-builder-bar (max-width: 945px) {
+  .mos-builder .mx-bbar .mx-bsaved:not(.mx-err) { display: none; }
+}
+@container mos-builder-bar (max-width: 855px) {
+  .mos-builder .mx-bbar .mx-bpick svg { display: none; }
+  .mos-builder .mx-bbar .mx-bpick { grid-template-columns: auto; padding: 0 13px; }
+}
+/* "Couldn't save" is a sentence, and must be readable: the buttons beside it go down to their icons, then to the menu */
+@container mos-builder-bar (min-width: 1px) {
+  .mx-bbar .mx-bsaved.mx-err { flex: 0 0 160px; }
+  .mx-bbar:has(.mx-err) :is(.mos-builder-new, .mos-builder-share) { width: 38px; padding: 0; }
+  .mx-bbar:has(.mx-err) :is(.mos-builder-new, .mos-builder-share) span { display: none; }
+}
+@container mos-builder-bar (max-width: 1025px) {
+  .mx-bbar:has(.mx-err) :is(.mos-builder-new, .mos-builder-share).mx-deskonly { display: none; }
+}
+@container mos-builder-bar (max-width: 930px) {
+  .mx-bbar .mx-bsaved.mx-err { flex-basis: 120px; }
+  .mos-builder .mx-bbar:has(.mx-err) .mx-bpick svg { display: none; }
+  .mos-builder .mx-bbar:has(.mx-err) .mx-bpick { grid-template-columns: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
