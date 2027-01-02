@@ -36,7 +36,7 @@ async function context(browser, kind = 'd', extra = {}) {
       const single = (req.headers()['accept'] || '').includes('vnd.pgrst.object');
       if (m === 'GET' || m === 'HEAD') {
         let rows = (F.tables[t] ?? []).slice();
-        for (const [k, v] of url.searchParams) { if (['select', 'order', 'limit', 'offset'].includes(k)) continue; const mm = /^eq\.(.*)$/.exec(v); if (mm) rows = rows.filter(r => !(k in r) || String(r[k]) === mm[1]); const inn = /^in\.\((.*)\)$/.exec(v); if (inn) { const set = inn[1].split(',').map(x => x.replace(/^"|"$/g, '')); rows = rows.filter(r => !(k in r) || set.includes(String(r[k]))); } }
+        for (const [k, v] of url.searchParams) { if (['select', 'order', 'limit', 'offset'].includes(k)) continue; const mm = /^eq\.(.*)$/.exec(v); if (mm) rows = rows.filter(r => !(k in r) || String(r[k]) === mm[1]); if (v === 'not.is.null') rows = rows.filter(r => !(k in r) || r[k] !== null); const inn = /^in\.\((.*)\)$/.exec(v); if (inn) { const set = inn[1].split(',').map(x => x.replace(/^"|"$/g, '')); rows = rows.filter(r => !(k in r) || set.includes(String(r[k]))); } }
         const lim = url.searchParams.get('limit'); if (lim) rows = rows.slice(0, +lim);
         const cr = { 'content-range': `0-${Math.max(0, rows.length - 1)}/${rows.length}` };
         if (m === 'HEAD') return route.fulfill({ status: 200, headers: { ...cors, ...cr } });

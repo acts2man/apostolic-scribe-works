@@ -41,6 +41,12 @@ open with designed slides (`slides.cjs`). Each script's header lists the claims 
 the code each was checked; keep them true. Lines that start on a soft "Th", "S" or "H" tend to come
 out breathy, so reword those to start on a voiced sound.
 
+**Credit amounts (2027-01-02).** Credits became ten times larger on 2026-12-19, so `mbuilder-deep`, `how-preach` and
+`how-preach-app` showed old prices (6, 11). Their screens were recorded again (`mbuilder-deep.cjs`; `preach-burden.cjs` for the
+two steps of How Preach works that show a price) and laid under the finished videos' own sound by `reprice.py`; Parker's voice,
+the music and the captions did not change. To do it again: silent clips as long as each caption in `audio/<name>/`, then
+`record.cjs`, then `reprice.py`. The stand-in hides "My bold & highlight", which only the owner's account has.
+
 ## What makes a video
 
 1. **`<tutorial>.cjs`** — the script. A list of steps; each has `say` (Parker's line, or `null` for a
