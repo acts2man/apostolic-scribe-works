@@ -312,3 +312,39 @@ export function renderConfirmationEmail(s: ContactSubmission): RenderedEmail {
 
   return { subject: `We received your message, ${first}`, html, text };
 }
+
+// ── The Skool members' discount ending ─────────────────────────────────────────────────────
+export interface SkoolEndingEmail {
+  name: string;
+  /** "Believer" or "Minister with Walk in Victory". */
+  plan: string;
+  /** Prices as shown to people, e.g. "$10.49". */
+  now: string;
+  then: string;
+  /** The first bill at the normal price, e.g. "February 14, 2027". */
+  date: string;
+  reminder: boolean;
+}
+
+/** Tells a member their plan goes back to the normal price, when, and how to cancel. */
+export function renderSkoolEndingEmail(e: SkoolEndingEmail): RenderedEmail {
+  const first = firstName(e.name);
+  const title = e.reminder ? "Your plan price changes soon" : "Your Skool member price is ending";
+  const why = "Your MinistryOS plan had 30% off because you were a paid member of our Skool community. Our records show that membership has ended, so the discount is ending too.";
+  const keep = "You don't need to do anything to keep your plan. Your work, your tools and your credits stay as they are.";
+  const cancel = "If you would rather not continue, sign in, open My account, then Plan and billing, and choose Cancel and go back to Free before that date. You won't be charged the new price.";
+  const wrong = "Still a member of the community? Reply to this email and we will put your discount back.";
+  const url = `${BRAND.site}/account?tab=plan`;
+  return {
+    subject: `${title}: ${e.then} a month from ${e.date}`,
+    html: emailLayout({
+      preview: `${e.plan} will be ${e.then} a month from ${e.date}.`,
+      bodyHtml: [
+        badge("Your plan"), heading(title), paragraph(`Hello ${first},`), paragraph(why),
+        detailsTable([["Plan", escapeHtml(e.plan)], ["Price now", `${escapeHtml(e.now)} a month`], ["New price", `<b>${escapeHtml(e.then)} a month</b>`], ["Starts", `<b>${escapeHtml(e.date)}</b>`]]),
+        paragraph(keep), paragraph(cancel), paragraph(wrong), button(url, "Open Plan and billing"),
+      ].join(""),
+    }),
+    text: [`Hello ${first},`, "", why, "", `Plan: ${e.plan}`, `Price now: ${e.now} a month`, `New price: ${e.then} a month`, `Starts: ${e.date}`, "", keep, "", cancel, "", wrong, "", url].join("\n") + textFooter(),
+  };
+}

@@ -983,6 +983,16 @@ price opens only after an admin presses **Video received**. `create-checkout` de
 `mos_founder_half_v1` (50% forever, our products only, made on first use, no promotion code), first payment when the free month ends,
 subscription metadata `founder=1` (which skips trial credits in `syncSubscription`). It survives plan changes; `manage-plan` returns
 `percent_off` and every screen that prints a member's own price must apply it (`afterPercentOff`). Test: `scripts/smoke/db-founders.sql`.
+**Skool members' discount (owner, 2027-01-02).** 30% off MONTHLY Believer/Minister (and Walk in Victory) while someone is a paid member of
+his Skool community. One shared link `/skool/<code>` (`SkoolOffer.tsx`), list and link in Admin → Skool members (`AdminSkool`), tables
+`skool_links` / `skool_members` (RLS on, no policy), claim RPC `skool_claim`. New plans go through `start-checkout` / `create-checkout`
+with `skool: {code, name, email}`; `skool-discount` does lookup, apply (an existing monthly plan), end, restore and the hourly cron sweep.
+Coupon `mos_skool_30_v1`; subscription metadata `skool=1`, `skool_member=<row id>`. One discount per person: founders, own-key and exempt
+accounts are refused, and `manage-plan` refuses a move to yearly. `end` changes nothing unless the email was accepted; the normal price
+starts at the first bill at least 7 days away (California's rule), dates in `_shared/discount.ts`. Prices after a percentage off come from
+`centsAfterOff` there, which matches Stripe's rounding. Affiliates still earn on a Skool join that came through their link while
+`credit_settings.referral_pays_on_skool` is 1; set it to 0 only after the affiliate agreement is changed and 30 days' notice has run.
+Tests: `src/test/skool.test.ts`, `scripts/smoke/db-skool.sql`.
 **Pre-launch test sweep (2026-12-17).** `scripts/smoke/` (README there): `public-site.cjs`, `server-guards.cjs`
 and `db-tests.mjs` (credits + privacy as rolled-back DO blocks), all safe on production. GitHub runs CI
 (`ci.yml`: app type-check, vitest, build; edge `deno check` informational) and `synthetic-monitor.yml` (guards

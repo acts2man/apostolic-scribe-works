@@ -18,6 +18,7 @@ const PUBLIC_OK = {
   "stripe-webhook": [400],         // refuses anything without a Stripe signature
   "start-checkout": [400],         // checkout-first: needs a plan and an email
   "founder-invite": [404],         // founding tester invites: needs a real invitation code
+  "skool-discount": [404],         // Skool members' discount: needs the live member link
   "finish-signup": [400],          // needs a real Stripe checkout session
 };
 // Never call these from a monitor: they send email or write a row on every call.

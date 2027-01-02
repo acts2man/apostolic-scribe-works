@@ -1,3 +1,5 @@
+import { centsAfterOff } from "../../supabase/functions/_shared/discount";
+
 /**
  * Founding testers (owner, 2026-12-27): 30 days of a plan free with no card, a short video in
  * return, then half price for life. The server decides all of it (founder_invites,
@@ -23,9 +25,8 @@ export const VIDEO_QUESTIONS = ["What did you use it for?", "What surprised you?
 /** Half of a price, rounded up to the cent, so the page never names less than Stripe charges. */
 export const halfPrice = (price: number) => Math.ceil(Math.round(price * 100) / 2) / 100;
 
-/** A price after a lasting percentage off, rounded up to the cent. */
-export const afterPercentOff = (price: number, percent: number | undefined) =>
-  percent ? Math.ceil(Math.round(price * 100) * (100 - percent) / 100) / 100 : price;
+/** A price after a lasting percentage off, to the cent Stripe charges. */
+export const afterPercentOff = (price: number, percent: number | undefined) => centsAfterOff(Math.round(price * 100), percent) / 100;
 
 /** Whole days left, counting today's part day as one. */
 export const daysLeft = (until: string, now = Date.now()) => Math.max(0, Math.ceil((new Date(until).getTime() - now) / 86400000));

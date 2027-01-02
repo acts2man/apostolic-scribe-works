@@ -30,7 +30,7 @@ async function safely<T>(what: string, ctx: Record<string, unknown>, fn: () => P
 }
 
 type Settings = {
-  enabled: boolean; cashRate: number; creditRate: number; holdDays: number; giftCredits: number;
+  enabled: boolean; cashRate: number; creditRate: number; holdDays: number; giftCredits: number; paysOnSkool: boolean;
 };
 async function settings(db: Db): Promise<Settings> {
   const { data } = await db.from("credit_settings").select("key, value").like("key", "referral\\_%");
@@ -44,6 +44,7 @@ async function settings(db: Db): Promise<Settings> {
     creditRate: v("referral_credit_rate_pct", 30),
     holdDays: v("referral_hold_days", 30),
     giftCredits: v("referral_gift_credits", 500),
+    paysOnSkool: v("referral_pays_on_skool", 1) === 1,
   };
 }
 
@@ -189,6 +190,9 @@ export async function recordReferralInvoice(
     const customerId = idOf(sub.customer as string | Stripe.Customer);
     const r = await findReferral(db, sub.id, customerId, userId);
     if (!r || r.status === "rejected") return;
+    // Joined at the Skool price: no reward and no gift, once the affiliate agreement says so
+    // (referral_pays_on_skool = 0). Someone already paying before they joined Skool still counts.
+    if (sub.metadata?.skool === "1" && !r.first_paid_at && !s.paysOnSkool) return;
     const referrer = r.user_id as string;
     const now = new Date();
 

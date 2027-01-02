@@ -30,8 +30,12 @@ export interface PlanStatus {
   period_end: string | null;
   cancel_at_period_end: boolean;
   has_billing_account: boolean;
-  /** A lasting discount on the subscription (founding testers: 50). */
+  /** A lasting discount on the subscription (founding testers: 50, Skool members: 30). */
   percent_off?: number;
+  /** The Skool members' price: monthly plans only. */
+  skool?: boolean;
+  /** Set once that discount is ending: the first bill at the normal price. */
+  skool_full_price_on?: string | null;
 }
 
 export interface PlanPreview {
