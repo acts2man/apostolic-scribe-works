@@ -112,3 +112,8 @@ verify_jwt = false
 # Invitation links: used signed out as well as in; the code (or the caller's own sign-in) is checked inside.
 [functions.founder-invite]
 verify_jwt = false
+
+# The Skool members' page looks its link up signed out, and pg_cron calls the sweep with a Vault
+# token; every other action checks the caller's own sign-in inside.
+[functions.skool-discount]
+verify_jwt = false

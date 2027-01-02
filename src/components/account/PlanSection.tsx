@@ -78,7 +78,9 @@ export function PlanSection() {
   const priceOf = (plan: PlanId, victory: boolean, b: Billing) => afterPercentOff(listPrice(plan, victory, b), status?.percent_off);
   const pastDue = status?.status === "past_due";
   const currentBilling: Billing = normalizeBilling(status?.billing);
-  const yearlyOpen = !ready || !!status?.yearly_ready;
+  // The Skool member price is for monthly plans, so yearly is not offered while it is on.
+  const skool = !!status?.skool;
+  const yearlyOpen = !skool && (!ready || !!status?.yearly_ready);
 
   // Each paid card's own Walk in Victory switch: the member's current setting on
   // their own plan, otherwise on (the default), or whatever they chose before.
@@ -86,7 +88,8 @@ export function PlanSection() {
   const asked = (params.get("plan") === "believer" || params.get("plan") === "minister") ? params.get("plan") as Paid : saved?.plan ?? null;
   const askedVictory = params.get("victory") != null ? params.get("victory") === "1" : saved?.victory ?? true;
   const askedBilling: Billing | null = params.get("billing") ? normalizeBilling(params.get("billing")) : saved?.billing ?? null;
-  const [billing, setBilling] = useState<Billing>(askedBilling ?? "month");
+  const [pickedBilling, setBilling] = useState<Billing>(askedBilling ?? "month");
+  const billing: Billing = skool ? "month" : pickedBilling;
   // A yearly member sees yearly prices; otherwise what they picked on a public page, else monthly.
   useEffect(() => { if (status && !askedBilling) setBilling(currentBilling); }, [!!status, currentBilling]); // eslint-disable-line react-hooks/exhaustive-deps
   const [victoryFor, setVictoryFor] = useState<Record<Paid, boolean>>({ believer: true, minister: true });
@@ -233,6 +236,11 @@ export function PlanSection() {
               <p className="mx-eyebrow">Your plan now</p>
               <h3>{owner ? "Owner" : planLabel(current)}{!owner && paying && currentVictory ? " + Walk in Victory" : ""}</h3>
               <p className="mx-hint">{statusLine}</p>
+              {skool && !owner && !comp && (
+                <p className="mx-hint">{status.skool_full_price_on
+                  ? `Your Skool member price is ending. From ${day(status.skool_full_price_on)} your plan is ${dollars(listPrice(current, currentVictory, "month"))} a month.`
+                  : `Skool member price: ${status.percent_off}% off ${dollars(listPrice(current, currentVictory, "month"))} while you are a paid member of the community.`}</p>
+              )}
             </div>
             {!owner && !comp && paying && !founding && <strong className="mos-plan-price">{dollars(priceOf(current, currentVictory, currentBilling))}<small>/{per(currentBilling)}</small></strong>}
           </div>

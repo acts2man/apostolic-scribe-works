@@ -6,6 +6,7 @@
 
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { SKOOL_PERCENT } from "./discount.ts";
 import { invoiceForCharge, linkReferralUser, recordReferralInvoice, referralStatusSync } from "./referrals.ts";
 
 export const log = (step: string, details?: unknown) =>
@@ -190,6 +191,7 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
   // Referral program: tie a referral made at checkout to this account, and follow trial / end.
   // Best-effort (never throws).
   await linkReferralUser(db, sub, userId);
+  await linkSkoolMember(db, sub, userId);
   await referralStatusSync(db, sub, active);
 
   // Bring-your-own-key plan: live while its platform-fee subscription is. (Only a member an admin has
@@ -234,9 +236,15 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
  * can type it in.
  */
 export const FOUNDER_COUPON = "mos_founder_half_v1";
-export async function founderCoupon(stripe: Stripe): Promise<string> {
+export const founderCoupon = (stripe: Stripe) => lastingCoupon(stripe, FOUNDER_COUPON, "Founding tester: half price", 50);
+
+/** The Skool members' 30% (owner, 2027-01-02). Monthly plans only; lasts until an admin ends it. */
+export const SKOOL_COUPON = "mos_skool_30_v1";
+export const skoolCoupon = (stripe: Stripe) => lastingCoupon(stripe, SKOOL_COUPON, `Skool member: ${SKOOL_PERCENT}% off`, SKOOL_PERCENT);
+
+async function lastingCoupon(stripe: Stripe, couponId: string, name: string, percent: number): Promise<string> {
   try {
-    return (await stripe.coupons.retrieve(FOUNDER_COUPON)).id;
+    return (await stripe.coupons.retrieve(couponId)).id;
   } catch (e) {
     if ((e as { code?: string })?.code !== "resource_missing") throw e;
   }
@@ -248,10 +256,57 @@ export async function founderCoupon(stripe: Stripe): Promise<string> {
     products.add(typeof p === "string" ? p : p.id);
   }
   return (await stripe.coupons.create({
-    id: FOUNDER_COUPON, name: "Founding tester: half price", percent_off: 50, duration: "forever",
+    id: couponId, name, percent_off: percent, duration: "forever",
     applies_to: { products: [...products] }, metadata: { app: "ministry-os" },
   })).id;
 }
+
+/** Whether a subscription carries the Skool discount. Needs `discounts` expanded. */
+export const hasSkoolDiscount = (sub: Stripe.Subscription) =>
+  (sub.discounts ?? []).some((d) => typeof d === "object" && d.coupon?.id === SKOOL_COUPON);
+
+/** Put a person's subscription on their row in the Skool list (and, once it exists, their account). */
+export async function linkSkoolMember(db: ReturnType<typeof admin>, sub: Stripe.Subscription, userId: string | null) {
+  const id = sub.metadata?.skool_member;
+  if (!id || !ACTIVE_STATES.has(sub.status)) return;
+  const { error } = await db.from("skool_members")
+    .update({ stripe_subscription_id: sub.id, ...(userId ? { user_id: userId } : {}) }).eq("id", id);
+  if (error) throw new Error(`skool_members link failed: ${error.message}`);
+  const { error: startErr } = await db.from("skool_members")
+    .update({ status: "active", started_at: new Date().toISOString() }).eq("id", id).eq("status", "pending");
+  if (startErr) throw new Error(`skool_members start failed: ${startErr.message}`);
+}
+
+/** What someone typed on the Skool page, checked. Null when the request isn't from that page. */
+export interface SkoolClaim { code: string; name: string; email: string }
+export function readSkoolClaim(raw: unknown): SkoolClaim | null | "bad" {
+  if (!raw) return null;
+  const r = raw as Record<string, unknown>;
+  const code = String(r.code ?? "").trim().toLowerCase();
+  const name = String(r.name ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const email = String(r.email ?? "").trim().toLowerCase().slice(0, 254);
+  return name && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? { code, name, email } : "bad";
+}
+export const SKOOL_BAD = "Please enter the name and email you use on Skool.";
+export const SKOOL_REASONS: Record<string, string> = {
+  bad_link: "This member link isn't active any more. Look for the current one inside the Skool community.",
+  founder: "You are a founding tester, and your half price for life is the better deal. It can't be combined with this one, so nothing has changed.",
+  own_key: "Your own-key plan already has its own lower price, so the Skool discount can't be added to it.",
+  not_billed: "Your account isn't billed, so there is nothing to take the discount off.",
+  ended: "Your Skool discount was ended. If you are a member of the community, write to us through Help and we will put it back.",
+  skool_used: "That Skool email already has the discount on another account. If that isn't you, write to us through Help.",
+};
+export async function claimSkool(db: ReturnType<typeof admin>, c: SkoolClaim, userId: string | null, email: string): Promise<{ ok: true; id: string } | { ok: false; reason: string; message: string }> {
+  const { data, error } = await db.rpc("skool_claim", {
+    p_code: c.code, p_user: userId, p_email: email, p_skool_name: c.name, p_skool_email: c.email,
+  });
+  if (error) throw new Error(`skool_claim failed: ${error.message}`);
+  const r = data as { ok: boolean; id?: string; reason?: string };
+  if (r.ok && r.id) return { ok: true, id: r.id };
+  return { ok: false, reason: r.reason ?? "", message: SKOOL_REASONS[r.reason ?? ""] ?? "The discount could not be added. Please try again." };
+}
+/** Said on Stripe's page before they pay. */
+export const SKOOL_NOTE = ` Skool member price: ${SKOOL_PERCENT}% off for as long as you are a paid member of the community. If you leave, your plan continues at the normal price, and we email you at least 7 days before.`;
 
 /** The lasting percentage off a subscription (0 for almost everyone). Needs `discounts` expanded. */
 export function lastingPercentOff(sub: Stripe.Subscription): number {

@@ -24,9 +24,10 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { viewAsTarget } from "../_shared/viewas.ts";
 import { requireUser } from "../_shared/auth.ts";
+import { centsAfterOff } from "../_shared/discount.ts";
 import { reportServerError } from "../_shared/report.ts";
 import {
-  ACTIVE_STATES, admin, type Billing, claimByEmail, grantForInvoice, lastingPercentOff, log, normalizeBilling, paymentsReady, planPriceId,
+  ACTIVE_STATES, admin, type Billing, claimByEmail, grantForInvoice, hasSkoolDiscount, lastingPercentOff, log, normalizeBilling, paymentsReady, planPriceId,
   priceMeta, stripeClient, syncSubscription, toIso, victoryPriceId, yearlyReady,
 } from "../_shared/stripe-sync.ts";
 
@@ -154,6 +155,11 @@ Deno.serve(async (req) => {
         has_billing_account: !!row?.stripe_customer_id,
         // A founding tester's half price, so the page shows what they really pay.
         percent_off: sub ? lastingPercentOff(sub) : 0,
+        // The Skool members' 30%: monthly only, and the date it stops once an admin has ended it.
+        skool: !!sub && hasSkoolDiscount(sub),
+        skool_full_price_on: sub && hasSkoolDiscount(sub)
+          ? (await db.from("skool_members").select("full_price_on").eq("user_id", userId).eq("status", "ending").maybeSingle()).data?.full_price_on ?? null
+          : null,
       });
     }
 
@@ -190,6 +196,10 @@ Deno.serve(async (req) => {
     if (haveBilling === "year" && wantBilling === "month") {
       return refuse(409, "yearly_to_monthly",
         "A yearly plan runs for the year it was paid for, because payments are final. To go monthly, cancel renewal here, and choose a monthly plan when your year ends.");
+    }
+    if (wantBilling === "year" && hasSkoolDiscount(sub)) {
+      return refuse(409, "skool_monthly",
+        "Your Skool member price is for monthly plans, and twelve months of it already cost less than the yearly plan. Nothing has changed.");
     }
     const newPlanPrice = planPriceId(wantPlan, wantBilling);
     const vPrice = victoryPriceId(wantBilling);
@@ -231,7 +241,7 @@ Deno.serve(async (req) => {
       }
       return json({
         // `monthly` is the amount each billing period (a month, or a year when billing is "year").
-        ok: true, trialing, move_up: moveUp, due_now: dueNow, monthly: Math.ceil(newMonthly * (100 - lastingPercentOff(sub)) / 100), billing: wantBilling,
+        ok: true, trialing, move_up: moveUp, due_now: dueNow, monthly: centsAfterOff(newMonthly, lastingPercentOff(sub)), billing: wantBilling,
         currency: planItem.price?.currency ?? "usd",
         from_plan: planName, to_plan: wantPlan, victory: wantVictory,
         rank_change: (RANK[wantPlan] ?? 0) - (RANK[planName ?? "free"] ?? 0),

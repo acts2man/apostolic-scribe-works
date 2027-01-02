@@ -15,7 +15,7 @@ import { requireUser } from "../_shared/auth.ts";
 import { siteOrigin } from "../_shared/site-origin.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { normalizeReferralCode, normalizeReferralChannel } from "../_shared/referral-math.ts";
-import { ACTIVE_STATES, admin, founderCoupon, log, normalizeBilling, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, usableCustomerId, victoryPriceId } from "../_shared/stripe-sync.ts";
+import { ACTIVE_STATES, admin, claimSkool, founderCoupon, log, normalizeBilling, paymentsReady, planPriceId, readSkoolClaim, SKOOL_BAD, SKOOL_NOTE, skoolCoupon, stripeClient, trialCheckoutSettings, usableCustomerId, victoryPriceId } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,8 +39,11 @@ Deno.serve(async (req) => {
     if (!caller.ok) return caller.response;
     userId = caller.userId as string;
 
-    const { plan, topup, victory, billing: billingRaw, referral_code, referral_source, referral_channel } = await req.json().catch(() => ({}));
-    const billing = normalizeBilling(billingRaw);
+    const { plan, topup, victory, billing: billingRaw, referral_code, referral_source, referral_channel, skool: skoolRaw } = await req.json().catch(() => ({}));
+    // The Skool members' page (/skool/<code>): 30% off, monthly plans only.
+    const skool = topup ? null : readSkoolClaim(skoolRaw);
+    if (skool === "bad") return refuse(400, "bad_skool", SKOOL_BAD);
+    const billing = skool ? "month" : normalizeBilling(billingRaw);
     // Referral program: a code from a referral link or the code box (checked by the webhook).
     const referral = normalizeReferralCode(referral_code);
     const referralMeta: Record<string, string> = referral
@@ -127,13 +130,21 @@ Deno.serve(async (req) => {
       }
     }
 
+    let skoolMember: string | null = null;
+    if (skool) {
+      const claim = await claimSkool(db, skool, userId, email);
+      if (!claim.ok) return refuse(409, `skool_${claim.reason}`, claim.message);
+      skoolMember = claim.id;
+    }
+    const coupon = skoolMember ? await skoolCoupon(stripe) : founder?.coupon;
+
     const origin = siteOrigin(req);
     const back = isTopup ? "/account" : "/account/plan";
     // A card is always taken, trial or not, so the plan carries on without a break when the
     // trial ends. If the card is somehow missing at that point, Stripe cancels instead of
     // leaving an unpaid subscription.
     const trial = founder ? trialCheckoutSettings(0, billing) : trialCheckoutSettings(trialDays, billing);
-    const founderMeta: Record<string, string> = founder ? { founder: "1" } : {};
+    const founderMeta: Record<string, string> = skoolMember ? { skool: "1", skool_member: skoolMember } : founder ? { founder: "1" } : {};
     const founderStart = founder?.startsAt
       ? { trial_end: founder.startsAt, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } }
       : {};
@@ -141,14 +152,14 @@ Deno.serve(async (req) => {
       ? `Founding tester: half price for as long as you keep your plan. ${founder.startsAt
         ? `You won't be charged until ${new Date(founder.startsAt * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`
         : "Your plan starts today."} Cancel any time from My account.${billing === "year" ? " Yearly payments are not refundable." : ""}`
-      : trial.submitMessage;
+      : trial.submitMessage + (skoolMember ? SKOOL_NOTE : "");
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : email,
       line_items: lineItems,
       mode: isTopup ? "payment" : "subscription",
       // Stripe takes either a set discount or a promotion-code box, not both.
-      ...(founder ? { discounts: [{ coupon: founder.coupon }] } : { allow_promotion_codes: !isTopup }),
+      ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: !isTopup }),
       // Lets stripe-webhook tie the payment to this account.
       client_reference_id: userId,
       metadata: { user_id: userId, ...(isTopup ? { topup } : { plan, billing, victory: String(withVictory), ...referralMeta }) },
@@ -158,7 +169,7 @@ Deno.serve(async (req) => {
         custom_text: { submit: { message: submitMessage } },
       }),
       success_url: `${origin}${back}?checkout=success${isTopup ? "" : `&plan=${plan}&billing=${billing}`}`,
-      cancel_url: `${origin}${back}?checkout=cancelled`,
+      cancel_url: skool ? `${origin}/skool/${skool.code}?cancelled=1` : `${origin}${back}?checkout=cancelled`,
     });
 
     log("checkout session created", { user: userId, session: session.id, topup: isTopup ? topup : undefined, plan, billing, trialDays });

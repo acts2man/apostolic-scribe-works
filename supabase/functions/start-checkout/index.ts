@@ -16,8 +16,8 @@ import { siteOrigin } from "../_shared/site-origin.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { normalizeReferralCode, normalizeReferralChannel } from "../_shared/referral-math.ts";
 import {
-  admin, emailHadSubscription, findUserIdByEmail, log, normalizeBilling, paymentsReady, planPriceId,
-  stripeClient, trialCheckoutSettings, trialDays, victoryPriceId,
+  admin, claimSkool, emailHadSubscription, findUserIdByEmail, log, normalizeBilling, paymentsReady, planPriceId,
+  readSkoolClaim, SKOOL_BAD, SKOOL_NOTE, skoolCoupon, stripeClient, trialCheckoutSettings, trialDays, victoryPriceId,
 } from "../_shared/stripe-sync.ts";
 
 const cors = {
@@ -40,7 +40,9 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const plan = String(body?.plan ?? "");
     const victory = body?.victory !== false;
-    const billing = normalizeBilling(body?.billing);
+    // The Skool members' page (/skool/<code>): 30% off, monthly plans only.
+    const skool = readSkoolClaim(body?.skool);
+    const billing = skool ? "month" : normalizeBilling(body?.billing);
     const email = String(body?.email ?? "").trim().toLowerCase().slice(0, 254);
     const name = String(body?.name ?? "").trim().slice(0, 120);
     // Referral program: the code from a referral link or the code box (checked by the webhook).
@@ -53,6 +55,8 @@ Deno.serve(async (req) => {
     if (plan !== "believer" && plan !== "minister") return refuse(400, "bad_plan", "Choose Believer or Minister.");
     if (!EMAIL.test(email)) return refuse(400, "bad_email", "Please enter a valid email address.");
     if (!name) return refuse(400, "bad_name", "Please enter your name.");
+
+    if (skool === "bad") return refuse(400, "bad_skool", SKOOL_BAD);
 
     const db = admin();
     // Public endpoint that makes Stripe customers and says whether an email has an account: limited per
@@ -80,6 +84,13 @@ Deno.serve(async (req) => {
       lineItems.push({ price: v, quantity: 1 });
     }
 
+    let skoolMeta: Record<string, string> = {};
+    if (skool) {
+      const claim = await claimSkool(db, skool, null, email);
+      if (!claim.ok) return refuse(409, `skool_${claim.reason}`, claim.message);
+      skoolMeta = { skool: "1", skool_member: claim.id };
+    }
+
     // One Stripe customer per email; the trial is once per person.
     const found = await stripe.customers.list({ email, limit: 1 });
     const customer = found.data[0] ?? await stripe.customers.create({ email, name, metadata: { app: "ministry-os" } });
@@ -92,13 +103,14 @@ Deno.serve(async (req) => {
       customer: customer.id,
       line_items: lineItems,
       payment_method_collection: t.payment_method_collection,
-      allow_promotion_codes: true,
+      // Stripe takes either a set discount or a promotion-code box, not both.
+      ...(skool ? { discounts: [{ coupon: await skoolCoupon(stripe) }] } : { allow_promotion_codes: true }),
       billing_address_collection: "auto",
       metadata: { flow: "checkout_first", plan, billing, victory: String(victory), name, ...referralMeta },
-      subscription_data: { metadata: { flow: "checkout_first", plan, billing, ...referralMeta }, ...t.subscription },
-      custom_text: { submit: { message: t.submitMessage } },
+      subscription_data: { metadata: { flow: "checkout_first", plan, billing, ...referralMeta, ...skoolMeta }, ...t.subscription },
+      custom_text: { submit: { message: t.submitMessage + (skool ? SKOOL_NOTE : "") } },
       success_url: `${origin}/checkout/complete?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/checkout/${plan}?victory=${victory ? 1 : 0}&billing=${billing}&cancelled=1`,
+      cancel_url: skool ? `${origin}/skool/${skool.code}?cancelled=1` : `${origin}/checkout/${plan}?victory=${victory ? 1 : 0}&billing=${billing}&cancelled=1`,
     });
 
     log("checkout-first session", { session: session.id, plan, billing, victory, trialDays: days });

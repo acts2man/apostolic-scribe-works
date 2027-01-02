@@ -31,7 +31,7 @@
 // signature is the authentication.
 
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { admin, endPlanForCharge, grantForInvoice, isOurSubscription, priceMeta, syncSubscription } from "../_shared/stripe-sync.ts";
+import { admin, endPlanForCharge, grantForInvoice, isOurSubscription, linkSkoolMember, priceMeta, syncSubscription } from "../_shared/stripe-sync.ts";
 import { attachFromCheckout, reverseReferralForCharge } from "../_shared/referrals.ts";
 
 const json = (body: unknown, status = 200) =>
@@ -116,6 +116,8 @@ Deno.serve(async (req) => {
           }
           // Referral program: a code carried through checkout ties this customer to the referrer.
           await attachFromCheckout(stripe, db, session, sub);
+          // The Skool list shows them from now, even if they never finish making the account.
+          await linkSkoolMember(db, sub, userId ?? null);
           await syncSubscription(stripe, db, sub);
         }
         break;
