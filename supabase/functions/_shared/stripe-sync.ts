@@ -263,7 +263,7 @@ async function lastingCoupon(stripe: Stripe, couponId: string, name: string, per
 
 /** Whether a subscription carries the Skool discount. Needs `discounts` expanded. */
 export const hasSkoolDiscount = (sub: Stripe.Subscription) =>
-  (sub.discounts ?? []).some((d) => typeof d === "object" && d.coupon?.id === SKOOL_COUPON);
+  (sub.discounts ?? []).some((d: string | Stripe.Discount) => typeof d === "object" && d.coupon?.id === SKOOL_COUPON);
 
 /** Put a person's subscription on their row in the Skool list (and, once it exists, their account). */
 export async function linkSkoolMember(db: ReturnType<typeof admin>, sub: Stripe.Subscription, userId: string | null) {

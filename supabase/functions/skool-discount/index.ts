@@ -62,7 +62,7 @@ const nextBill = (sub: Stripe.Subscription) => {
 };
 /** Take only the Skool coupon off; anything else on the subscription stays. */
 async function takeOff(stripe: Stripe, sub: Stripe.Subscription) {
-  const keep = (sub.discounts ?? []).flatMap((d) => (typeof d === "object" && d.coupon?.id !== SKOOL_COUPON ? [{ discount: d.id }] : []));
+  const keep = (sub.discounts ?? []).flatMap((d: string | Stripe.Discount) => (typeof d === "object" && d.coupon?.id !== SKOOL_COUPON ? [{ discount: d.id }] : []));
   await stripe.subscriptions.update(sub.id, { discounts: keep.length ? keep : "", metadata: { ...sub.metadata, skool: "" } });
 }
 
