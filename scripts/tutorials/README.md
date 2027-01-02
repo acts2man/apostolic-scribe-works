@@ -23,6 +23,7 @@ Made on 2026-12-14. The first one is **Study Engine · Guided Study** (`guided.c
 | `how-preach2.cjs` (+ `preach-research.cjs`, `splice-preach.cjs`) | How Preach works with the research step (5:37, 2026-12-21): how-preach's first 19 steps as recorded, then the research step and the rest re-recorded with the same clips | public, For Ministers hero (replaces `how-preach`'s web copy) | mix-04-05 |
 | `how-preach-app.cjs` (+ `preach-app-intro.cjs`, `preach-research-app.cjs`; `node splice.cjs how-preach-app`) | The in-app cut of How Preach works (5:45): no "AI" (two lines and a slide reworded) and one line more, "check every story and every fact" | in the app, Message Builder → Getting started | mix-04-05 |
 | `study-deep-app.cjs` | The Study Engine, in-app cut (3:44) | in the app, Study → Getting started (with `bible-deep`) | mix-07-08 |
+| `study-builder.cjs` | Build Your Own Bible Study (2:38, 2027-01-02), lesson 4 of the owner's Skool course | the Skool course, not on the site | lofi-15 |
 | `film.cjs` + `film-app.cjs` | What is MinistryOS, the flagship film (7:21): narration and app footage only; the film itself is built in Remotion, see `scripts/film/HANDOFF.md` | public, home page under "Every generation…" | a bed per section: open-a, road-b, demo-b, link-b, built-a, close-a |
 
 `victory-walk.cjs` is recorded from the standalone demo (`npm run build:demo`, then serve `dist-demo/` on port 8090,
@@ -40,6 +41,16 @@ The public videos use an upbeat delivery (`voice: { emotion: 'excited', speed: 1
 open with designed slides (`slides.cjs`). Each script's header lists the claims it makes and where in
 the code each was checked; keep them true. Lines that start on a soft "Th", "S" or "H" tend to come
 out breathy, so reword those to start on a voiced sound.
+
+**Credit amounts (2027-01-02).** Credits became ten times larger on 2026-12-19, so `mbuilder-deep`, `how-preach` and
+`how-preach-app` showed old prices (6, 11). Their screens were recorded again (`mbuilder-deep.cjs`; `preach-burden.cjs` for the
+two steps of How Preach works that show a price) and laid under the finished videos' own sound by `reprice.py`; Parker's voice,
+the music and the captions did not change. To do it again: silent clips as long as each caption in `audio/<name>/`, then
+`record.cjs`, then `reprice.py`. The stand-in hides "My bold & highlight", which only the owner's account has.
+
+**Study Builder's voice.** Parker's clips were recorded a whole paragraph at a time outside this folder (three takes each), chosen by
+`pick-takes.py`; the sentence times in `NN.json` came from aligning the words to each clip (pocketsphinx), with `gap: 0`. The
+chosen clips and times are kept in the project files, `course-videos/source/study-builder-voice/`.
 
 ## What makes a video
 

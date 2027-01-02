@@ -12,7 +12,7 @@ module.exports = UID => {
         ['The Oil Stayed', '2 Kings 4:6', 'idea', 5], ['Can These Bones Live?', 'Ezekiel 37:3', 'complete', 3], ['Tarry Until', 'Luke 24:49', 'complete', 2], ['Not Ashamed', 'Romans 1:16', 'ready', 1],
       ].map(([title, scripture, status, d], i) => ({ id: 's' + i, user_id: UID, title, scripture, status, topic: null, tone: null, audience: null, goal: null, prep_stage: 'draft', use_voice: true, content: {}, created_at: t(d), updated_at: t(d) })),
       knowledge_base_entries: Array.from({ length: 10 }, (_, i) => ({ id: 'k' + i, user_id: UID, title: 'Message ' + (i + 1), content: 'Example content.', content_type: 'sermon', tags: [], created_at: t(1), updated_at: t(1) })),
-      voice_profiles: [{ id: 'v1', user_id: UID, overall_confidence: 78, confidence_stage: 'strong', total_uploads_analyzed: 10, created_at: t(1), updated_at: t(1) }],
+      voice_profiles: [{ id: 'v1', emphasis_style: null, user_id: UID, overall_confidence: 78, confidence_stage: 'strong', total_uploads_analyzed: 10, created_at: t(1), updated_at: t(1) }],
     },
     // my_credits decides which screens open (useAccess, since 2026-12-15): a Minister member mid-month.
     rpc: { my_credits: { exempt: false, plan: 'minister', victory_addon: true, trial: 0, trial_ends_at: null, plan_credits: 3120, plan_allowance: 4000, plan_period_end: t(31), pack: 0, pack_expires_at: null, total: 3120 } }, fn: { 'check-subscription': { subscribed: true, plan: 'minister_plus', subscription_end: null }, 'victory-pin': { ok: true, unlocked: true, hasPin: true } },
