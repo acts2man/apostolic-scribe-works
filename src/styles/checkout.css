@@ -125,3 +125,6 @@
 .site .s-co-card .s-co-billing button { flex: 1; justify-content: center; padding: 9px 10px; }
 .site .s-co-card .s-co-billing button:not([data-on]) { color: var(--text-2); }
 .site .s-co-card .s-billing button:not([data-on]) .s-billing-save { color: var(--gold-text); }
+/* The plan choice on the Skool member page (SkoolOffer.tsx). */
+.site .s-co-card .s-co-plans { margin: 0 auto; border-color: var(--line-2); }
+.site .s-co-card .s-co-plans button:not([data-on]) { color: var(--text-2); }

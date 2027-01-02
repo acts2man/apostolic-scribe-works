@@ -168,7 +168,7 @@ export default function SkoolOffer() {
               {busy ? <><Loader2 className="animate-spin" /> One moment</> : <>{paying ? "Add my member price" : "Continue to secure checkout"} <ArrowRight /></>}
             </button>
             {!user && <p className="s-co-fine">Already have an account? <Link to="/auth" state={{ returnTo: `/skool/${code}` }}>Sign in first</Link>, and the price goes on it.</p>}
-            <p className="s-co-secure"><Lock /> Payment is on Stripe's secure page. By continuing you agree to the <Link to="/terms">terms</Link>.</p>
+            <p className="s-co-secure"><Lock /> <span>Payment is on Stripe's secure page. By continuing you agree to the <Link to="/terms">terms</Link>.</span></p>
           </form>
         </div>
       </section>
